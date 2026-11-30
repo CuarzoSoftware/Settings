@@ -4,5 +4,5 @@ Name=System Settings
 Comment=Configure Cuarzo OS
 Exec=cz-settings
 Icon=preferences-system
-Categories=Settings;System;
+Categories=Settings;DesktopSettings;
 StartupNotify=true
