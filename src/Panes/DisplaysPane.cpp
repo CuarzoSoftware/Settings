@@ -763,3 +763,8 @@ void DisplaysPane::updateColors() noexcept
 {
     unavailable.setTextColor(AKTheme::SecondaryLabel);
 }
+
+void DisplaysPane::paneShown() noexcept
+{
+    graphics.load();
+}

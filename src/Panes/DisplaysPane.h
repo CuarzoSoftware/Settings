@@ -9,6 +9,7 @@
 #include <CZ/AK/Nodes/AKSwitch.h>
 #include <CZ/AK/Nodes/AKText.h>
 #include <CZ/Marco/Nodes/MPopUpButton.h>
+#include <Panes/GraphicsSection.h>
 #include <CZ/Marco/Roles/MDialog.h>
 #include <CZ/Marco/Extensions/MOutputManager.h>
 #include <CZ/Core/CZTimer.h>
@@ -103,6 +104,12 @@ public:
 
     CZ::AKContainer buttons { YGFlexDirectionRow, false, this };
     CZ::AKButton apply { "Apply", &buttons };
+
+    // GPU, buffering, direct scanout, display API: saved right away, applied when the session starts
+    GraphicsSection graphics { this };
+
+    /// Reads the graphics settings again (the file may have been edited meanwhile).
+    void paneShown() noexcept override;
 
 protected:
     void colorSchemeEvent(const CZ::CZColorSchemeEvent &e) override;
