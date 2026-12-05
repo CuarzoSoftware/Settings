@@ -116,7 +116,7 @@ KeyboardPane::KeyboardPane() noexcept : Pane("keyboard", "Keyboard")
     const SkRegion empty;
     sourcesText.setInputRegion(&empty);
     sourcesText.setFontSize(13.f);
-    editSources.setBackgroundColor(CZAdaptiveColor(0xFFFFFFFF, 0x33FFFFFF)); // Plain (not the accent)
+    editSources.setBackgroundColor(AKTheme::ControlColor); // Plain (not the accent)
     editSources.setContentColor(AKTheme::ControlText);
     editSources.onClick.subscribe(this, [this](const auto &){ openSourcesDialog(); });
 
