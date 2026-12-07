@@ -25,8 +25,8 @@ settings) and the selected section's pane next to it, with back and forward navi
   away, Cuarzo and Qt apps (with the Cuarzo platform theme) the double click speed, which GTK apps
   get through `gsettings` (`org.gnome.desktop.peripherals.mouse double-click`).
 - **Trackpad** (Crystals): tracking speed, secondary click (two fingers or the bottom right
-  corner), tap to click, natural scrolling, and the three finger swipes (between desktops, Exposé
-  and Show Desktop). Saved to `~/.config/cz-crystals/trackpad.conf`, which Crystals applies right away.
+  corner), tap to click, natural scrolling, the three finger swipes (between desktops, Exposé
+  and Show Desktop) and the four finger pinch (Launchpad). Saved to `~/.config/cz-crystals/trackpad.conf`, which Crystals applies right away.
 
 The other sections show a placeholder for now.
 

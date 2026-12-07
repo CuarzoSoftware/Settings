@@ -58,6 +58,8 @@ TrackpadSettings TrackpadSettings::Load() noexcept
             s.expose = on;
         else if (key == "ShowDesktop")
             s.showDesktop = on;
+        else if (key == "Launchpad")
+            s.launchpad = on;
     }
 
     return s;
@@ -92,7 +94,8 @@ void TrackpadSettings::save() const noexcept
              << "NaturalScrolling=" << flag(naturalScrolling) << "\n"
              << "WorkspaceSwipe=" << flag(workspaceSwipe) << "\n"
              << "Expose=" << flag(expose) << "\n"
-             << "ShowDesktop=" << flag(showDesktop) << "\n";
+             << "ShowDesktop=" << flag(showDesktop) << "\n"
+             << "Launchpad=" << flag(launchpad) << "\n";
     }
 
     std::filesystem::rename(tmp, path, ec);

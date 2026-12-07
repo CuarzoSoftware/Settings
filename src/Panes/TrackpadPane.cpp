@@ -33,6 +33,9 @@ TrackpadPane::TrackpadPane() noexcept : Pane("trackpad", "Trackpad")
     desktopRow.setSubtitle("Swipe down with three fingers");
     desktop.onToggled.subscribe(this, [this](bool on){ m_settings.showDesktop = on; m_settings.save(); });
 
+    launchpadRow.setSubtitle("Pinch with four fingers");
+    launchpad.onToggled.subscribe(this, [this](bool on){ m_settings.launchpad = on; m_settings.save(); });
+
     load();
     speed.updateColors();
 }
@@ -54,6 +57,7 @@ void TrackpadPane::load() noexcept
     workspaces.setOn(m_settings.workspaceSwipe, false);
     expose.setOn(m_settings.expose, false);
     desktop.setOn(m_settings.showDesktop, false);
+    launchpad.setOn(m_settings.launchpad, false);
 }
 
 void TrackpadPane::colorSchemeEvent(const CZColorSchemeEvent &e)

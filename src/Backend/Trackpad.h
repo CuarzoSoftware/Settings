@@ -28,6 +28,9 @@ struct TrackpadSettings
     bool expose { true };               ///< Up: Exposé
     bool showDesktop { true };          ///< Down: the windows move aside
 
+    /// Pinching with four fingers shows Launchpad (spreading them hides it)
+    bool launchpad { true };
+
     static std::filesystem::path FilePath() noexcept;
     static TrackpadSettings Load() noexcept;
     void save() const noexcept;

@@ -10,7 +10,7 @@
 #include <CZ/Marco/Nodes/MPopUpButton.h>
 
 /**
- * @brief Trackpad: pointing, clicking, scrolling and the three finger swipes.
+ * @brief Trackpad: pointing, clicking, scrolling, the three finger swipes and the four finger pinch.
  *
  * Saved to TrackpadSettings (applied by Crystals right away).
  */
@@ -36,6 +36,8 @@ public:
     CZ::AKSwitch expose { false, &exposeRow.trailing };
     CZ::AKFormRow desktopRow { "Show Desktop", &main.card };
     CZ::AKSwitch desktop { false, &desktopRow.trailing };
+    CZ::AKFormRow launchpadRow { "Launchpad", &main.card };
+    CZ::AKSwitch launchpad { false, &launchpadRow.trailing };
 
     /// Read again: the file may have been edited meanwhile.
     void paneShown() noexcept override;
