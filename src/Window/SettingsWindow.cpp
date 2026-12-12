@@ -5,6 +5,7 @@
 #include <Panes/KeyboardPane.h>
 #include <Panes/TrackpadPane.h>
 #include <Panes/MousePane.h>
+#include <Panes/AccessibilityPane.h>
 #include <Panes/PlaceholderPane.h>
 #include <CZ/AK/AKTheme.h>
 #include <CZ/Core/CZTimer.h>
@@ -90,6 +91,8 @@ Pane *SettingsWindow::pane(const std::string &id) noexcept
         pane = std::make_unique<MousePane>();
     else if (id == "trackpad")
         pane = std::make_unique<TrackpadPane>();
+    else if (id == "accessibility")
+        pane = std::make_unique<AccessibilityPane>();
     else if (AKSidebarItem *item { sidebar.list.item(id) })
         pane = std::make_unique<PlaceholderPane>(id, item->label.text(), item->tile.icon.icon(), item->tileColor());
     else
