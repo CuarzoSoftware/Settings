@@ -27,8 +27,8 @@ settings) and the selected section's pane next to it, with back and forward navi
 - **Trackpad** (Crystals): tracking speed, secondary click (two fingers or the bottom right
   corner), tap to click, natural scrolling, the three finger swipes (between desktops, Exposé
   and Show Desktop) and the four finger pinch (Launchpad). Saved to `~/.config/cz-crystals/trackpad.conf`, which Crystals applies right away.
-- **Accessibility** (Crystals): zoom, scrolling while holding a modifier key (Control, Alt or
-  Super) zooms the screen under the cursor in and out. Saved to
+- **Accessibility** (Crystals): zoom, scrolling while holding a modifier key (Super, the
+  default, Control or Alt) zooms the screen under the cursor in and out. Saved to
   `~/.config/cz-crystals/accessibility.conf`, which Crystals applies right away.
 
 The other sections show a placeholder for now.

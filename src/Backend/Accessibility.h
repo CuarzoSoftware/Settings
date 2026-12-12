@@ -15,7 +15,7 @@ struct AccessibilitySettings
     enum class Modifier { Control, Alt, Super };
 
     bool scrollZoom { false };                 ///< Scrolling while holding zoomModifier zooms the screen
-    Modifier zoomModifier { Modifier::Control };
+    Modifier zoomModifier { Modifier::Super };
 
     static std::filesystem::path FilePath() noexcept;
     static AccessibilitySettings Load() noexcept;

@@ -45,7 +45,7 @@ AccessibilitySettings AccessibilitySettings::Load() noexcept
         if (key == "ScrollZoom")
             s.scrollZoom = value == "true" || value == "1";
         else if (key == "ZoomModifier")
-            s.zoomModifier = value == "Alt" ? Modifier::Alt : value == "Super" ? Modifier::Super : Modifier::Control;
+            s.zoomModifier = value == "Alt" ? Modifier::Alt : value == "Control" ? Modifier::Control : Modifier::Super;
     }
 
     return s;
