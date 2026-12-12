@@ -30,6 +30,10 @@ settings) and the selected section's pane next to it, with back and forward navi
 - **Accessibility** (Crystals): zoom, scrolling while holding a modifier key (Super, the
   default, Control or Alt) zooms the screen under the cursor in and out. Saved to
   `~/.config/cz-crystals/accessibility.conf`, which Crystals applies right away.
+- **Lock Screen** (Crystals): how long the computer must sleep before waking it asks for the
+  password (Immediately, the default, to 8 hours, or Never), like macOS's. Immediately: the screens
+  go black (and take no input) before it sleeps, and the lock screen opens when it wakes up. Saved to `~/.config/cz-crystals/lockscreen.conf`, read by Crystals
+  each time it sleeps and wakes up.
 
 The other sections show a placeholder for now.
 
