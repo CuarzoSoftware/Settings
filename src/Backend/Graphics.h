@@ -19,6 +19,7 @@ struct GraphicsSettings
     int buffering { 3 };            ///< Images per screen: 2 (double) or 3 (triple)
     bool directScanout { true };    ///< Fullscreen windows may be presented directly
     bool legacyAPI { false };       ///< Legacy DRM API instead of the atomic one
+    bool legacyCursor { true };     ///< The cursor moved with the legacy cursor calls (with the atomic API)
 
     static std::filesystem::path FilePath() noexcept;
     static std::filesystem::path AppliedPath() noexcept;

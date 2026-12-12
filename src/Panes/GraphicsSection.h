@@ -43,7 +43,7 @@ private:
 
 /**
  * @brief Displays > Graphics: the GPU Crystals renders with, the graphics API, the screens'
- *        buffering, direct scanout of fullscreen windows and the DRM API.
+ *        buffering, direct scanout of fullscreen windows, the DRM API and how the cursor is moved.
  *
  * Saved to GraphicsSettings right away, applied by Crystals when the session starts: a notice asks
  * to log out and back in while the saved settings differ from the ones the session runs with.
@@ -78,6 +78,9 @@ public:
     CZ::AKFormRow apiRow { "DRM API", &section.card };
     CZ::MPopUpButton api { { "Atomic", "Legacy" }, &apiRow.trailing };
     Notice apiNotice { &apiRow };
+
+    CZ::AKFormRow cursorRow { "Legacy cursor updates", &section.card };
+    CZ::AKSwitch cursor { true, &cursorRow.trailing };
 
     /// "Log out and back in to apply these changes": below the section's title, only while the saved
     /// settings differ from the session's

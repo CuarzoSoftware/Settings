@@ -107,6 +107,11 @@ GraphicsSection::GraphicsSection(AKNode *parent) noexcept :
         save();
     });
 
+    cursor.onToggled.subscribe(this, [this](bool on){
+        m_settings.legacyCursor = on;
+        save();
+    });
+
     load();
 }
 
@@ -148,6 +153,7 @@ void GraphicsSection::load() noexcept
     buffering.setSelectedIndex(m_settings.buffering == 2 ? 0 : 1);
     scanout.setOn(m_settings.directScanout, false);
     api.setSelectedIndex(m_settings.legacyAPI ? 1 : 0);
+    cursor.setOn(m_settings.legacyCursor, false);
     update();
 }
 
@@ -188,6 +194,14 @@ void GraphicsSection::update() noexcept
     apiNotice.setText(m_settings.legacyAPI
         ? "Only for drivers with problems with the atomic\nAPI. Direct scanout isn't available with it."
         : "");
+
+    // The legacy API always moves the cursor with the legacy calls
+    cursor.setEnabled(!m_settings.legacyAPI);
+    cursorRow.setSubtitle(m_settings.legacyAPI
+        ? "Always on with the legacy DRM API"
+        : m_settings.legacyCursor
+            ? "The cursor moves right away, apart from frames"
+            : "The cursor moves with each frame (atomic commits)");
 
     // Logging out and back in is needed while the saved settings differ from the session's. If
     // Crystals didn't record them (a session started by an older version, which ignores the file),

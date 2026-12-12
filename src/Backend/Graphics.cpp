@@ -62,6 +62,8 @@ GraphicsSettings GraphicsSettings::Load(const std::filesystem::path &path) noexc
             s.directScanout = value == "true" || value == "1";
         else if (key == "DRMAPI")
             s.legacyAPI = value == "legacy";
+        else if (key == "LegacyCursor")
+            s.legacyCursor = value == "true" || value == "1";
     }
 
     return s;
@@ -104,7 +106,8 @@ void GraphicsSettings::save() const noexcept
              << "GraphicsAPI=" << graphicsAPI << "\n"
              << "Buffering=" << buffering << "\n"
              << "DirectScanout=" << (directScanout ? "true" : "false") << "\n"
-             << "DRMAPI=" << (legacyAPI ? "legacy" : "atomic") << "\n";
+             << "DRMAPI=" << (legacyAPI ? "legacy" : "atomic") << "\n"
+             << "LegacyCursor=" << (legacyCursor ? "true" : "false") << "\n";
     }
 
     std::filesystem::rename(tmp, path, ec);
