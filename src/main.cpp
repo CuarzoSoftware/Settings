@@ -1,10 +1,17 @@
 #include <CZ/Marco/MApp.h>
 #include <Window/SettingsWindow.h>
+#include <Window/AccessPrompt.h>
+#include <cstring>
 
 using namespace CZ;
 
 int main(int argc, char *argv[])
 {
+    // `cz-settings --account-access <app id>`: asks whether an app may use the Internet accounts
+    // (run by SVAccounts::requestAccess())
+    if (argc > 1 && std::strcmp(argv[1], "--account-access") == 0)
+        return RunAccessPrompt(argc > 2 ? argv[2] : "");
+
     // Displays: wlr-output-management
     MOptions options;
     options.extensions.add(MOutputManagerExt);
