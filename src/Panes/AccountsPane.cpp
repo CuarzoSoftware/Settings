@@ -143,7 +143,7 @@ void AccountsPane::chooseType() noexcept
     auto &section { d.own(std::make_unique<AKFormSection>("", &d.content)) };
 
     auto &caldav { d.own(std::make_unique<AKFormRow>("CalDAV Account", &section.card)) };
-    caldav.setSubtitle("Calendars on iCloud, Fastmail, Nextcloud and other servers");
+    caldav.setSubtitle("Calendars and contacts on iCloud, Fastmail, Nextcloud and other servers");
     d.own(std::make_unique<AKIconTile>("calendar_month", AKTheme::SystemRed, 26, &caldav.leading));
     caldav.setClickable(true);
     caldav.onClicked.subscribe(&d, [this, &d](const auto &){
@@ -286,7 +286,12 @@ void AccountsPane::addCalDAV() noexcept
             account.username = username;
             account.principal = found.principal;
             account.calendarHome = found.calendarHome;
+            account.addressBookHome = found.addressBookHome;
             account.services = SVAccount::Calendars;
+
+            if (!found.addressBookHome.empty())
+                account.services |= SVAccount::Contacts;
+
             account.description = manual ? Host(found.server) : address;
 
             status(true, "Saving…", false);
@@ -421,7 +426,7 @@ void AccountsPane::showAccount(const std::string &accountId) noexcept
 void AccountsPane::confirmDelete(const SVAccount &account) noexcept
 {
     auto dialog { std::make_unique<MDialog>("Delete the account \"" + account.description + "\"?",
-        "Its calendars will be removed from this computer, and its password from the keyring.") };
+        "Its calendars and contacts will be removed from this computer, and its password from the keyring.") };
     dialog->setIcon("calendar_month", AKTheme::SystemRed);
     dialog->addButton("Cancel", MDialog::Role::Cancel);
     dialog->addButton("Delete", MDialog::Role::Default, [this, id = account.id]{
