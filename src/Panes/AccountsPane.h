@@ -26,7 +26,7 @@ public:
     void set(const CZ::SVAccount &account) noexcept;
 
     std::string accountId;
-    CZ::AKIconTile icon { "calendar_month", CZ::AKTheme::SystemRed, 26, &leading };
+    std::unique_ptr<CZ::AKIconTile> icon; ///< By the kind of account
     CZ::AKFontIcon chevron { "chevron_right", 18, &trailing };
 
 protected:
@@ -34,6 +34,7 @@ protected:
 
 private:
     AccountsPane &m_pane;
+    CZ::SVAccount::Type m_type {};
 };
 
 /// An app that asked for the accounts: allowed or not.
@@ -53,9 +54,9 @@ private:
 /**
  * @brief Internet Accounts: the accounts apps use (like macOS's), and which apps may use them.
  *
- * Only CalDAV accounts for now (used by Calendar): added with their server (or an email address
- * to find it from) and password, checked by signing in. Their other uses (Reminders, Contacts)
- * are saved for the apps that will use them.
+ * CalDAV accounts (Calendar, Reminders, Contacts) and mail ones (Mail: IMAP or POP, and SMTP).
+ * They're added with their servers (or an email address to find them from) and password, checked
+ * by signing in.
  *
  * Stored by SVAccounts (shared with the apps).
  */
@@ -81,6 +82,7 @@ private:
     void update() noexcept;
     void chooseType() noexcept;
     void addCalDAV() noexcept;
+    void addMail() noexcept;
     void confirmDelete(const CZ::SVAccount &account) noexcept;
     void openDialog(std::unique_ptr<CZ::MDialog> dialog) noexcept;
     static void FitDialog(CZ::MDialog &dialog) noexcept;
@@ -89,17 +91,24 @@ private:
     std::vector<std::unique_ptr<AppAccessRow>> m_appRows;
     std::unique_ptr<CZ::MDialog> m_dialog;
 
-    // The CalDAV dialog's controls (while it's open)
+    // The controls of the dialog that adds an account (while it's open)
     struct SignIn
     {
         CZ::MPopUpButton *type {};
         CZ::AKTextInput *email {}, *username {}, *password {}, *server {};
+
+        // Mail
+        CZ::AKTextInput *fullName {}, *outgoing {}, *serverPort {}, *outgoingPort {};
+        CZ::AKContainer *serverRow {}, *outgoingRow {};
         CZ::AKContainer *status {};
         CZ::AKActivityIndicator *spinner {};
         CZ::AKText *statusText {};
         CZ::AKButton *signIn {};
         bool busy { false };
     };
+    void addStatus(CZ::MDialog &dialog, SignIn &signIn) noexcept;
+    void showStatus(CZ::MDialog &dialog, bool busy, const std::string &text, bool error) noexcept;
+    void saveAccount(CZ::MDialog &dialog, const CZ::SVAccount &account, const std::string &password) noexcept;
     std::unique_ptr<SignIn> m_signIn;
     CZ::UInt64 m_signInSerial { 0 }; // Results of a dialog that's gone are ignored
 };

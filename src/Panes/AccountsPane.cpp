@@ -2,13 +2,33 @@
 #include <Backend/AppNames.h>
 #include <CZ/AK/AKScene.h>
 #include <CZ/AK/AKTheme.h>
+#include <CZ/AK/Nodes/AKAvatar.h>
 #include <CZ/Core/CZTimer.h>
 #include <CZ/Core/Events/CZColorSchemeEvent.h>
 #include <CZ/Marco/Roles/MToplevel.h>
+#include <algorithm>
+#include <cstdlib>
 
 using namespace CZ;
 
-static constexpr SkScalar DialogWidth { 360.f };
+static constexpr SkScalar DialogWidth { 480.f };
+static constexpr SkScalar FieldWidth { 260.f };
+
+/// The usual ports, encrypted.
+static constexpr const char *PortIMAP { "993" }, *PortPOP { "995" }, *PortSMTP { "465" };
+
+/// 1 to 65535, or empty (the usual one).
+static bool ValidPort(const std::string &port) noexcept
+{
+    const int n { port.empty() ? 1 : std::atoi(port.c_str()) };
+    return n > 0 && n < 65536;
+}
+
+/// What SVMail takes. With the usual port, only the host: if it doesn't answer there, others are tried too.
+static std::string ServerAddress(const std::string &host, const std::string &port, const char *usual) noexcept
+{
+    return host.empty() || port.empty() || port == usual || host.find(':') != std::string::npos ? host : host + ":" + port;
+}
 
 /// "Calendars, Contacts", or "Inactive".
 static std::string ServicesSummary(const SVAccount &a) noexcept
@@ -17,11 +37,22 @@ static std::string ServicesSummary(const SVAccount &a) noexcept
 
     for (const auto &[service, name] : { std::pair{ SVAccount::Calendars, "Calendars" },
                                          std::pair{ SVAccount::Reminders, "Reminders" },
-                                         std::pair{ SVAccount::Contacts, "Contacts" } })
+                                         std::pair{ SVAccount::Contacts, "Contacts" },
+                                         std::pair{ SVAccount::Mail, "Mail" } })
         if (a.uses(service))
             s += (s.empty() ? "" : ", ") + std::string(name);
 
     return s.empty() ? "Inactive" : s;
+}
+
+static const char *IconOf(const SVAccount &a) noexcept
+{
+    return a.type == SVAccount::Type::Mail ? "mail" : "calendar_month";
+}
+
+static CZAdaptiveColor ColorOf(const SVAccount &a) noexcept
+{
+    return a.type == SVAccount::Type::Mail ? AKTheme::SystemBlue : AKTheme::SystemRed;
 }
 
 /// The host of @p url ("https://dav.example.com/x" → "dav.example.com").
@@ -38,7 +69,6 @@ static std::string Host(const std::string &url) noexcept
 AccountRow::AccountRow(AccountsPane &pane, AKNode *parent) noexcept : AKFormRow("", parent), m_pane(pane)
 {
     const SkRegion empty;
-    icon.setInputRegion(&empty);
     chevron.setInputRegion(&empty);
     chevron.setColor(AKTheme::SecondaryLabel.resolve(colorScheme()));
 
@@ -49,6 +79,15 @@ AccountRow::AccountRow(AccountsPane &pane, AKNode *parent) noexcept : AKFormRow(
 void AccountRow::set(const SVAccount &account) noexcept
 {
     accountId = account.id;
+
+    if (!icon || m_type != account.type)
+    {
+        const SkRegion empty;
+        m_type = account.type;
+        icon = std::make_unique<AKIconTile>(IconOf(account), ColorOf(account), 26, &leading);
+        icon->setInputRegion(&empty);
+    }
+
     title.setText(account.description);
     setSubtitle(ServicesSummary(account));
 }
@@ -152,15 +191,81 @@ void AccountsPane::chooseType() noexcept
         CZTimer::OneShot(0, [this](CZTimer*){ addCalDAV(); });
     });
 
+    auto &mail { d.own(std::make_unique<AKFormRow>("Mail Account", &section.card)) };
+    mail.setSubtitle("Email from any provider, with IMAP or POP");
+    d.own(std::make_unique<AKIconTile>("mail", AKTheme::SystemBlue, 26, &mail.leading));
+    mail.setClickable(true);
+    mail.onClicked.subscribe(&d, [this, &d](const auto &){
+        d.close();
+        CZTimer::OneShot(0, [this](CZTimer*){ addMail(); });
+    });
+
     // Google's CalDAV requires signing in with Google (OAuth)
     auto &google { d.own(std::make_unique<AKFormRow>("Google", &section.card)) };
-    google.setSubtitle("Coming soon");
+    google.setSubtitle("Calendar and Contacts are coming soon. For Gmail, add a Mail Account");
     google.title.setTextColor(AKTheme::SecondaryLabel);
     d.own(std::make_unique<AKIconTile>("mail", AKTheme::SystemGray, 26, &google.leading)).setOpacity(0.5f);
 
     section.updateSeparators();
     dialog->addButton("Cancel", MDialog::Role::Cancel);
     openDialog(std::move(dialog));
+}
+
+/* -------------------------------------- Adding accounts -------------------------------------- */
+
+void AccountsPane::addStatus(MDialog &d, SignIn &signIn) noexcept
+{
+    SignIn *s { &signIn };
+
+    // Signing in…, or why it failed
+    s->status = &d.own(std::make_unique<AKContainer>(YGFlexDirectionRow, false, &d.content));
+    s->status->layout().setGap(YGGutterColumn, 6.f);
+    s->status->layout().setAlignItems(YGAlignCenter);
+    s->spinner = &d.own(std::make_unique<AKActivityIndicator>(14, s->status));
+    s->statusText = &d.own(std::make_unique<AKText>("", s->status));
+    s->statusText->setFontSize(11.f);
+    s->statusText->setWraps(true);
+    // The width left next to the spinner (not its unwrapped width, which would widen the dialog)
+    s->statusText->layout().setFlexGrow(1.f);
+    s->statusText->layout().setFlexShrink(1.f);
+    s->statusText->layout().setFlexBasis(0.f);
+    s->status->setVisible(false);
+}
+
+void AccountsPane::showStatus(MDialog &d, bool busy, const std::string &text, bool error) noexcept
+{
+    SignIn *s { m_signIn.get() };
+
+    if (!s)
+        return;
+
+    s->busy = busy;
+    s->status->setVisible(true);
+    s->spinner->setVisible(busy);
+    busy ? s->spinner->start() : s->spinner->stop();
+    s->statusText->setText(text);
+    s->statusText->setTextColor(error ? AKTheme::SystemRed : AKTheme::SecondaryLabel);
+    s->signIn->setEnabled(!busy);
+    FitDialog(d);
+}
+
+void AccountsPane::saveAccount(MDialog &d, const SVAccount &account, const std::string &password) noexcept
+{
+    showStatus(d, true, "Saving…", false);
+
+    accounts->add(account, password, [this, &d, serial = m_signInSerial](bool ok, const std::string &error){
+        if (serial != m_signInSerial || !m_signIn)
+            return;
+
+        if (!ok)
+            return showStatus(d, false, error, true);
+
+        m_signIn.reset();
+        m_signInSerial++;
+
+        if (m_dialog)
+            m_dialog->close();
+    });
 }
 
 void AccountsPane::addCalDAV() noexcept
@@ -184,19 +289,7 @@ void AccountsPane::addCalDAV() noexcept
     s->password->setShowsVisibilityToggle(true);
     s->server = &d.own(std::make_unique<AKTextInput>("Server Address, e.g. dav.example.com", &d.content));
 
-    // Signing in…, or why it failed
-    s->status = &d.own(std::make_unique<AKContainer>(YGFlexDirectionRow, false, &d.content));
-    s->status->layout().setGap(YGGutterColumn, 6.f);
-    s->status->layout().setAlignItems(YGAlignCenter);
-    s->spinner = &d.own(std::make_unique<AKActivityIndicator>(14, s->status));
-    s->statusText = &d.own(std::make_unique<AKText>("", s->status));
-    s->statusText->setFontSize(11.f);
-    s->statusText->setWraps(true);
-    // The width left next to the spinner (not its unwrapped width, which would widen the dialog)
-    s->statusText->layout().setFlexGrow(1.f);
-    s->statusText->layout().setFlexShrink(1.f);
-    s->statusText->layout().setFlexBasis(0.f);
-    s->status->setVisible(false);
+    addStatus(d, *s);
 
     const auto valid = [this]{
         const SignIn *s { m_signIn.get() };
@@ -253,32 +346,20 @@ void AccountsPane::addCalDAV() noexcept
         const std::string password { s->password->text() };
         const UInt64 serial { m_signInSerial };
 
-        const auto status = [this, &d](bool busy, const std::string &text, bool error) {
-            SignIn *s { m_signIn.get() };
-            s->busy = busy;
-            s->status->setVisible(true);
-            s->spinner->setVisible(busy);
-            busy ? s->spinner->start() : s->spinner->stop();
-            s->statusText->setText(text);
-            s->statusText->setTextColor(error ? AKTheme::SystemRed : AKTheme::SecondaryLabel);
-            s->signIn->setEnabled(!busy);
-            FitDialog(d);
-        };
-
-        status(true, "Signing in…", false);
+        showStatus(d, true, "Signing in…", false);
 
         accounts->discoverCalDAV(address, username, password,
-            [this, serial, status, manual, address, username, password](const SVCalDAVDiscovery &found){
+            [this, &d, serial, manual, address, username, password](const SVCalDAVDiscovery &found){
             // The dialog was closed meanwhile
             if (serial != m_signInSerial || !m_signIn)
                 return;
 
             if (!found.ok())
-                return status(false, found.message, true);
+                return showStatus(d, false, found.message, true);
 
             for (const auto &a : accounts->accounts())
                 if (a.server == found.server && a.username == username)
-                    return status(false, "This account was already added.", true);
+                    return showStatus(d, false, "This account was already added.", true);
 
             SVAccount account;
             account.type = SVAccount::Type::CalDAV;
@@ -298,21 +379,7 @@ void AccountsPane::addCalDAV() noexcept
 
             account.description = manual ? Host(found.server) : address;
 
-            status(true, "Saving…", false);
-
-            accounts->add(account, password, [this, serial, status](bool ok, const std::string &error){
-                if (serial != m_signInSerial || !m_signIn)
-                    return;
-
-                if (!ok)
-                    return status(false, error, true);
-
-                m_signIn.reset();
-                m_signInSerial++;
-
-                if (m_dialog)
-                    m_dialog->close();
-            });
+            saveAccount(d, account, password);
         });
 
         return false;
@@ -342,6 +409,167 @@ void AccountsPane::addCalDAV() noexcept
     m_signIn = std::move(s);
 }
 
+void AccountsPane::addMail() noexcept
+{
+    auto dialog { std::make_unique<MDialog>("Add a Mail Account",
+        "Automatic finds the servers from your email address. Your password is kept in the keyring.") };
+    dialog->setIcon("mail", AKTheme::SystemBlue);
+    dialog->layout().setWidth(DialogWidth);
+
+    MDialog &d { *dialog };
+    auto s { std::make_unique<SignIn>() };
+
+    auto &section { d.own(std::make_unique<AKFormSection>("", &d.content)) };
+    auto &typeRow { d.own(std::make_unique<AKFormRow>("Account Type", &section.card)) };
+    s->type = &d.own(std::make_unique<MPopUpButton>(std::vector<std::string>{ "Automatic", "IMAP", "POP" }, &typeRow.trailing));
+
+    s->fullName = &d.own(std::make_unique<AKTextInput>("Full Name", &d.content));
+    s->fullName->setText(AKAvatar::UserRealName());
+    s->email = &d.own(std::make_unique<AKTextInput>("Email Address", &d.content));
+    s->username = &d.own(std::make_unique<AKTextInput>("User Name (optional)", &d.content));
+    s->password = &d.own(std::make_unique<AKTextInput>("Password", &d.content));
+    s->password->setPasswordMode(true);
+    s->password->setShowsVisibilityToggle(true);
+
+    // "imap.example.com", "Port" "993"
+    const auto server { [&d](const char *title, const char *usual, AKContainer *&row, AKTextInput *&host, AKTextInput *&port){
+        row = &d.own(std::make_unique<AKContainer>(YGFlexDirectionRow, false, &d.content));
+        row->layout().setAlignItems(YGAlignCenter);
+        row->layout().setGap(YGGutterColumn, 8.f);
+        host = &d.own(std::make_unique<AKTextInput>(title, row));
+        host->layout().setFlex(1.f);
+        d.own(std::make_unique<AKText>("Port", row)).setFontSize(13.f);
+        port = &d.own(std::make_unique<AKTextInput>(usual, row));
+        port->setText(usual);
+        port->layout().setWidth(64.f);
+        port->onTextChanged.subscribe(&d, [port](const std::string &text){
+            std::string digits { text };
+            std::erase_if(digits, [](char c){ return c < '0' || c > '9'; });
+
+            if (digits != text)
+                port->setText(digits);
+        });
+    } };
+    server("Incoming Mail Server", PortIMAP, s->serverRow, s->server, s->serverPort);
+    server("Outgoing Mail Server", PortSMTP, s->outgoingRow, s->outgoing, s->outgoingPort);
+    addStatus(d, *s);
+
+    const auto valid = [this]{
+        const SignIn *s { m_signIn.get() };
+
+        if (!s || s->password->text().empty() || s->email->text().find('@') == std::string::npos)
+            return false;
+
+        if (s->type->selectedIndex() == 0)
+            return true;
+
+        // Another port is of a server: it has to be known which
+        const auto ok { [](const AKTextInput *host, const std::string &port, const std::string &usual){
+            return ValidPort(port) && (!host->text().empty() || port.empty() || port == usual); } };
+        return ok(s->server, s->serverPort->text(), s->type->selectedIndex() == 2 ? PortPOP : PortIMAP) && ok(s->outgoing, s->outgoingPort->text(), PortSMTP);
+    };
+
+    const auto refresh = [this, valid]{
+        if (SignIn *s { m_signIn.get() })
+            s->signIn->setEnabled(!s->busy && valid());
+    };
+
+    d.addButton("Cancel", MDialog::Role::Cancel, [this]{
+        m_signIn.reset();
+        m_signInSerial++;
+        return true;
+    });
+
+    s->signIn = &d.addButton("Sign In", MDialog::Role::Default, [this, valid, &d]{
+        SignIn *s { m_signIn.get() };
+
+        if (!s || s->busy || !valid())
+            return false;
+
+        const bool manual { s->type->selectedIndex() > 0 };
+        SVMail::Request request;
+        request.email = s->email->text();
+        request.password = s->password->text();
+        request.protocol = s->type->selectedIndex() == 2 ? SVMailSettings::Protocol::POP : SVMailSettings::Protocol::IMAP;
+
+        // The ones left empty are looked for too
+        if (manual)
+        {
+            request.username = s->username->text();
+            request.incoming = ServerAddress(s->server->text(), s->serverPort->text(), request.protocol == SVMailSettings::Protocol::POP ? PortPOP : PortIMAP);
+            request.outgoing = ServerAddress(s->outgoing->text(), s->outgoingPort->text(), PortSMTP);
+        }
+
+        showStatus(d, true, manual && !request.incoming.empty() && !request.outgoing.empty() ? "Signing in…" : "Looking for the servers and signing in…", false);
+
+        accounts->discoverMail(request, [this, &d, serial = m_signInSerial, request, fullName = s->fullName->text()](const SVMailDiscovery &found){
+            if (serial != m_signInSerial || !m_signIn)
+                return;
+
+            if (!found.ok())
+                return showStatus(d, false, (found.outgoingFailed ? "Mail can be received, but not sent. " : "") + found.error.message, true);
+
+            for (const auto &a : accounts->accounts())
+                if (a.type == SVAccount::Type::Mail && a.mail.incoming.host == found.settings.incoming.host &&
+                    a.mail.incoming.username == found.settings.incoming.username && a.mail.protocol == found.settings.protocol)
+                    return showStatus(d, false, "This account was already added.", true);
+
+            SVAccount account;
+            account.type = SVAccount::Type::Mail;
+            account.email = request.email;
+            account.fullName = fullName;
+            account.server = found.settings.incoming.host;
+            account.username = found.settings.incoming.username;
+            account.mail = found.settings;
+            account.services = SVAccount::Mail;
+            account.description = request.email;
+            saveAccount(d, account, request.password);
+        });
+
+        return false;
+    });
+
+    s->type->onSelected.subscribe(&d, [this, refresh, &d](size_t index){
+        if (SignIn *s { m_signIn.get() })
+        {
+            s->username->setVisible(index > 0);
+            s->serverRow->setVisible(index > 0);
+            s->outgoingRow->setVisible(index > 0);
+
+            // Unless another one was typed
+            const char *usual { index == 2 ? PortPOP : PortIMAP };
+            s->serverPort->setPlaceholder(usual);
+
+            if (const std::string &port { s->serverPort->text() }; port.empty() || port == PortIMAP || port == PortPOP)
+                s->serverPort->setText(usual);
+
+            s->status->setVisible(false);
+            refresh();
+            FitDialog(d);
+        }
+    });
+
+    for (AKTextInput *input : { s->fullName, s->email, s->username, s->password, s->server, s->serverPort, s->outgoing, s->outgoingPort })
+    {
+        input->onTextChanged.subscribe(&d, [refresh](const std::string &){ refresh(); });
+        input->onSubmit.subscribe(&d, [&d](const std::string &){ d.accept(); });
+        input->onCancel.subscribe(&d, [&d]{ d.reject(); });
+    }
+
+    d.onMappedChanged.subscribe(&d, [this, &d]{
+        if (d.mapped() && m_signIn)
+            (m_signIn->fullName->text().empty() ? m_signIn->fullName : m_signIn->email)->focus();
+    });
+
+    s->username->setVisible(false);
+    s->serverRow->setVisible(false);
+    s->outgoingRow->setVisible(false);
+
+    s->signIn->setEnabled(false);
+    openDialog(std::move(dialog));
+    m_signIn = std::move(s);
+}
+
 void AccountsPane::showAccount(const std::string &accountId) noexcept
 {
     const SVAccount *found { accounts->find(accountId) };
@@ -351,7 +579,7 @@ void AccountsPane::showAccount(const std::string &accountId) noexcept
 
     const SVAccount account { *found };
     auto dialog { std::make_unique<MDialog>(account.description, account.typeName() + " · " + account.username) };
-    dialog->setIcon("calendar_month", AKTheme::SystemRed);
+    dialog->setIcon(IconOf(account), ColorOf(account));
     dialog->layout().setWidth(DialogWidth);
 
     MDialog &d { *dialog };
@@ -362,8 +590,12 @@ void AccountsPane::showAccount(const std::string &accountId) noexcept
     for (const auto &[service, name, icon, color] : {
             std::tuple{ SVAccount::Calendars, "Calendars", "calendar_month", AKTheme::SystemRed },
             std::tuple{ SVAccount::Reminders, "Reminders", "checklist", AKTheme::SystemOrange },
-            std::tuple{ SVAccount::Contacts, "Contacts", "contacts", AKTheme::SystemBrown } })
+            std::tuple{ SVAccount::Contacts, "Contacts", "contacts", AKTheme::SystemBrown },
+            std::tuple{ SVAccount::Mail, "Mail", "mail", AKTheme::SystemBlue } })
     {
+        if ((service == SVAccount::Mail) != (account.type == SVAccount::Type::Mail))
+            continue;
+
         auto &row { d.own(std::make_unique<AKFormRow>(name, &uses.card)) };
         d.own(std::make_unique<AKIconTile>(icon, color, 22, &row.leading));
         auto &toggle { d.own(std::make_unique<AKSwitch>(account.uses(service), &row.trailing)) };
@@ -386,9 +618,33 @@ void AccountsPane::showAccount(const std::string &accountId) noexcept
     auto &descriptionRow { d.own(std::make_unique<AKFormRow>("Description", &details.card)) };
     auto &description { d.own(std::make_unique<AKTextInput>("Description", &descriptionRow.trailing)) };
     description.setText(account.description);
-    description.layout().setWidth(170.f);
+    description.layout().setWidth(FieldWidth);
 
-    for (const auto &[label, value] : { std::pair{ "User Name", account.username }, std::pair{ "Server", account.server } })
+    // Mail: who its messages are from
+    AKTextInput *fullName {};
+
+    if (account.type == SVAccount::Type::Mail)
+    {
+        auto &row { d.own(std::make_unique<AKFormRow>("Full Name", &details.card)) };
+        fullName = &d.own(std::make_unique<AKTextInput>("Full Name", &row.trailing));
+        fullName->setText(account.fullName);
+        fullName->layout().setWidth(FieldWidth);
+    }
+
+    std::vector<std::pair<std::string, std::string>> values { { "User Name", account.username } };
+
+    if (account.type == SVAccount::Type::Mail)
+    {
+        if (account.email != account.username)
+            values.insert(values.begin(), { "Email Address", account.email });
+
+        values.emplace_back("Incoming Server", account.mail.incoming.address());
+        values.emplace_back("Outgoing Server", account.mail.outgoing.address());
+    }
+    else
+        values.emplace_back("Server", account.server);
+
+    for (const auto &[label, value] : values)
     {
         auto &row { d.own(std::make_unique<AKFormRow>(label, &details.card)) };
         auto &text { d.own(std::make_unique<AKCoreTextEditor>(value, &row.trailing)) };
@@ -400,18 +656,28 @@ void AccountsPane::showAccount(const std::string &accountId) noexcept
 
     details.updateSeparators();
 
-    const auto saveDescription = [this, id = account.id, &description]{
+    const auto save = [this, id = account.id, &description, fullName]{
         const SVAccount *a { accounts->find(id) };
 
-        if (!a || description.text().empty() || description.text() == a->description)
+        if (!a)
             return;
 
         SVAccount changed { *a };
-        changed.description = description.text();
-        accounts->update(changed);
+
+        if (!description.text().empty())
+            changed.description = description.text();
+
+        if (fullName)
+            changed.fullName = fullName->text();
+
+        if (changed.description != a->description || changed.fullName != a->fullName)
+            accounts->update(changed);
     };
 
-    description.onSubmit.subscribe(&d, [saveDescription](const std::string &){ saveDescription(); });
+    description.onSubmit.subscribe(&d, [save](const std::string &){ save(); });
+
+    if (fullName)
+        fullName->onSubmit.subscribe(&d, [save](const std::string &){ save(); });
 
     d.addButton("Delete Account…", MDialog::Role::Normal, [this, account]{
         // After this dialog closes
@@ -419,8 +685,8 @@ void AccountsPane::showAccount(const std::string &accountId) noexcept
         return true;
     });
 
-    d.addButton("Done", MDialog::Role::Default, [saveDescription]{
-        saveDescription();
+    d.addButton("Done", MDialog::Role::Default, [save]{
+        save();
         return true;
     });
 
@@ -430,8 +696,10 @@ void AccountsPane::showAccount(const std::string &accountId) noexcept
 void AccountsPane::confirmDelete(const SVAccount &account) noexcept
 {
     auto dialog { std::make_unique<MDialog>("Delete the account \"" + account.description + "\"?",
-        "Its calendars, reminders and contacts will be removed from this computer, and its password from the keyring.") };
-    dialog->setIcon("calendar_month", AKTheme::SystemRed);
+        std::string(account.type != SVAccount::Type::Mail ? "Its calendars, reminders and contacts" :
+                    account.mail.protocol == SVMailSettings::Protocol::POP ? "The messages downloaded and its password" : "Its messages and password") +
+        " will be removed from this computer." + (account.type == SVAccount::Type::Mail && account.mail.protocol == SVMailSettings::Protocol::POP ? "" : " They stay in the server.")) };
+    dialog->setIcon(IconOf(account), ColorOf(account));
     dialog->addButton("Cancel", MDialog::Role::Cancel);
     dialog->addButton("Delete", MDialog::Role::Default, [this, id = account.id]{
         accounts->remove(id);
