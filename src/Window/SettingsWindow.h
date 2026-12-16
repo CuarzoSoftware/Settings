@@ -55,8 +55,7 @@ public:
 
         // Over the pane (added last), as tall as the toolbar: its shadow falls on the pane while
         // it's scrolled under it
-        CZ::AKContainer toolbarShadowArea { YGFlexDirectionColumn, false, this };
-        CZ::AKEdgeShadow toolbarShadow { CZ::CZEdgeBottom, &toolbarShadowArea };
+        CZ::AKEdgeShadow toolbarShadow { CZ::CZEdgeBottom, this };
     } paneArea { this };
 
 private:

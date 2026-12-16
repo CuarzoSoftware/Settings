@@ -122,8 +122,7 @@ AccountsPane::AccountsPane() noexcept : Pane("accounts", "Internet Accounts")
     buttons.layout().setMargin(YGEdgeTop, -10.f);
 
     // A plain button (not the accent color), like macOS's
-    addButton.setBackgroundColor(AKTheme::ControlColor);
-    addButton.setContentColor(AKTheme::ControlText);
+    addButton.setStyle(AKButton::Style::Plain);
     addButton.onClick.subscribe(this, [this](const auto &){ chooseType(); });
 
     accounts->onChanged.subscribe(this, [this]{ update(); });

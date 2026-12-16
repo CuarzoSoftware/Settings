@@ -120,8 +120,7 @@ KeyboardPane::KeyboardPane() noexcept : Pane("keyboard", "Keyboard")
     // Input sources
     sourcesText.setPassive();
     sourcesText.setFontSize(13.f);
-    editSources.setBackgroundColor(AKTheme::ControlColor); // Plain (not the accent)
-    editSources.setContentColor(AKTheme::ControlText);
+    editSources.setStyle(AKButton::Style::Plain);
     editSources.onClick.subscribe(this, [this](const auto &){ openSourcesDialog(); });
 
     updateBacklight();

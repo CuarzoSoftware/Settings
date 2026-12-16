@@ -25,8 +25,7 @@ public:
 
     // Over the list (added last), as tall as the search field: its shadow falls on the list while
     // it's scrolled under it
-    CZ::AKContainer searchShadowArea { YGFlexDirectionColumn, false, &content };
-    CZ::AKEdgeShadow searchShadow { CZ::CZEdgeBottom, &searchShadowArea };
+    CZ::AKEdgeShadow searchShadow { CZ::CZEdgeBottom, &content };
 
 private:
     void addSections() noexcept;

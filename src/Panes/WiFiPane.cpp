@@ -71,8 +71,7 @@ WiFiPane::WiFiPane() noexcept : Pane("wifi", "Wi-Fi")
         n->setPassive();
 
     // A plain button (not the accent color), like macOS's
-    detailsButton.setBackgroundColor(AKTheme::ControlColor);
-    detailsButton.setContentColor(AKTheme::ControlText);
+    detailsButton.setStyle(AKButton::Style::Plain);
     detailsButton.onClick.subscribe(this, [this](const auto &){ showDetails(); });
 
     messageRow.title.setTextColor(AKTheme::SecondaryLabel);

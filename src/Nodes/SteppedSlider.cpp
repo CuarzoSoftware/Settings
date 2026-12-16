@@ -29,10 +29,9 @@ SteppedSlider::SteppedSlider(const std::string &lowText, const std::string &high
     slider.layout().setWidth(200.f);
     slider.layout().setHeight(20.f);
 
-    // Snaps to the closest tick once released
+    slider.setSnapsToTicks(true);
     slider.onReleased.subscribe(this, [this](SkScalar v){
         const UInt32 step { UInt32(std::lround(v * SkScalar(m_steps - 1))) };
-        slider.setValue(SkScalar(step) / SkScalar(m_steps - 1));
 
         if (step != m_step)
         {
