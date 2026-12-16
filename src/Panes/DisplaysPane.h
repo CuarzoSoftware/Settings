@@ -56,7 +56,6 @@ public:
 
 protected:
     void layoutEvent(const CZ::CZLayoutEvent &e) override;
-    void colorSchemeEvent(const CZ::CZColorSchemeEvent &e) override;
 
 private:
     void updateColors() noexcept;
@@ -111,8 +110,6 @@ public:
     /// Reads the graphics settings again (the file may have been edited meanwhile).
     void paneShown() noexcept override;
 
-protected:
-    void colorSchemeEvent(const CZ::CZColorSchemeEvent &e) override;
 
 private:
     // A display's setup, by name (its head may be gone and back meanwhile), to revert to

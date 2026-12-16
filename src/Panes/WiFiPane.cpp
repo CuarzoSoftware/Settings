@@ -16,9 +16,8 @@ NetworkRow::NetworkRow(WiFiPane &pane, bool known, AKNode *parent) noexcept :
     m_pane(pane),
     m_known(known)
 {
-    const SkRegion empty;
-    check.setInputRegion(&empty);
-    lock.setInputRegion(&empty);
+    check.setPassive();
+    lock.setPassive();
 
     // The names line up whether a row has a check mark or not
     check.setVisible(known);
@@ -26,7 +25,7 @@ NetworkRow::NetworkRow(WiFiPane &pane, bool known, AKNode *parent) noexcept :
     more.setOutlined(true);
 
     setClickable(true);
-    onClicked.subscribe(this, [this](const auto &){ m_pane.join(network); });
+    onClick.subscribe(this, [this](const auto &){ m_pane.join(network); });
     more.onClick.subscribe(this, [this](const CZPointerButtonEvent &e){ m_pane.openMenu(network, more, e); });
 
     if (!known)
@@ -45,25 +44,16 @@ void NetworkRow::set(const SVWiFiNetwork &n, bool active) noexcept
     setClickable(!active);
 }
 
-void NetworkRow::colorSchemeEvent(const CZColorSchemeEvent &e)
-{
-    AKFormRow::colorSchemeEvent(e);
-    updateIconColors();
-}
-
 void NetworkRow::updateIconColors() noexcept
 {
-    const SkColor label { AKTheme::Label.resolve(colorScheme()) };
-    check.setColor(label);
-    lock.setColor(label);
+    check.setColor(AKTheme::Label);
+    lock.setColor(AKTheme::Label);
 }
 
 /* ----------------------------------------- WiFiPane ----------------------------------------- */
 
 WiFiPane::WiFiPane() noexcept : Pane("wifi", "Wi-Fi")
 {
-    const SkRegion empty;
-
     toggle.onToggled.subscribe(this, [this](bool on){ wifi->setEnabled(on); });
 
     // The network it's connected to: its name, status (and a warning if it's open)
@@ -78,7 +68,7 @@ WiFiPane::WiFiPane() noexcept : Pane("wifi", "Wi-Fi")
     warningText.setFontSize(11.f);
 
     for (AKNode *n : std::initializer_list<AKNode*>{ &statusLine, &statusDot, &statusText, &warningLine, &warningIcon, &warningText })
-        n->setInputRegion(&empty);
+        n->setPassive();
 
     // A plain button (not the accent color), like macOS's
     detailsButton.setBackgroundColor(AKTheme::ControlColor);
@@ -87,12 +77,12 @@ WiFiPane::WiFiPane() noexcept : Pane("wifi", "Wi-Fi")
 
     messageRow.title.setTextColor(AKTheme::SecondaryLabel);
 
-    searching.setInputRegion(&empty);
+    searching.setPassive();
     searching.layout().setAlignItems(YGAlignCenter);
     searching.layout().setJustifyContent(YGJustifyCenter);
     searching.layout().setGap(YGGutterColumn, 8.f);
     searching.layout().setPadding(YGEdgeVertical, 12.f);
-    searchingText.setInputRegion(&empty);
+    searchingText.setPassive();
     searchingText.setFontSize(13.f);
     searchingText.setTextColor(AKTheme::SecondaryLabel);
 
@@ -161,7 +151,7 @@ void WiFiPane::update() noexcept
         const bool connected { s.link == SVWiFiState::Link::Connected };
         currentRow.title.setText(active->ssid);
         statusText.setText(connected ? "Connected" : "Connecting…");
-        statusDot.setBackgroundColor((connected ? AKTheme::SystemGreen : AKTheme::SystemOrange).resolve(colorScheme()));
+        statusDot.setBackgroundColor(connected ? AKTheme::SystemGreen : AKTheme::SystemOrange);
         warningLine.setVisible(!active->secured);
         currentSignal.setStrength(active->strength);
     }
@@ -357,6 +347,6 @@ void WiFiPane::updateColors() noexcept
     const CZColorScheme scheme { colorScheme() };
     statusText.setTextColor(AKTheme::SecondaryLabel);
     warningText.setTextColor(AKTheme::SecondaryLabel);
-    warningIcon.setColor(AKTheme::SystemYellow.resolve(scheme));
+    warningIcon.setColor(AKTheme::SystemYellow);
     update();
 }

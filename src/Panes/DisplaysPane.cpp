@@ -74,12 +74,11 @@ DisplayBox::DisplayBox(DisplaysPane &pane, MOutputHead &head, AKNode *parent) no
     layout().setGap(YGGutterRow, 2.f);
     enableChildrenClipping(true);
 
-    const SkRegion empty;
-    name.setInputRegion(&empty);
+    name.setPassive();
     name.setFontSize(12.f);
     name.setFontStyle(Bold);
     name.setText(head.props().name);
-    size.setInputRegion(&empty);
+    size.setPassive();
     size.setFontSize(10.f);
     updateColors();
 }
@@ -152,7 +151,7 @@ void DisplayBox::updateColors() noexcept
     setBackgroundColor(m_selected ? SkColorSetRGB(mix(SkColorGetR(base), SkColorGetR(accent)),
                                                   mix(SkColorGetG(base), SkColorGetG(accent)),
                                                   mix(SkColorGetB(base), SkColorGetB(accent))) : base);
-    setStrokeColor(m_selected ? AKTheme::ControlAccent.resolve(scheme) : AKTheme::TertiaryLabel.resolve(scheme));
+    setStrokeColor(m_selected ? AKTheme::ControlAccent : AKTheme::TertiaryLabel);
     setStrokeWidth(m_selected ? 2 : 1);
     name.setTextColor(AKTheme::Label);
     size.setTextColor(AKTheme::SecondaryLabel);
@@ -179,17 +178,10 @@ void DisplayArrangement::layoutEvent(const CZLayoutEvent &e)
         m_pane.layoutBoxes();
 }
 
-void DisplayArrangement::colorSchemeEvent(const CZColorSchemeEvent &e)
-{
-    AKRoundSolidColor::colorSchemeEvent(e);
-    updateColors();
-}
-
 void DisplayArrangement::updateColors() noexcept
 {
-    const CZColorScheme scheme { colorScheme() };
-    setBackgroundColor(AKFormSection::CardColor.resolve(scheme));
-    setStrokeColor(AKFormSection::CardBorder.resolve(scheme));
+    setBackgroundColor(AKFormSection::CardColor);
+    setStrokeColor(AKFormSection::CardBorder);
 }
 
 /* -------------------------------------------- Pane ------------------------------------------- */
@@ -751,12 +743,6 @@ void DisplaysPane::openDialog(std::unique_ptr<MDialog> dialog) noexcept
 
     m_dialog = std::move(dialog);
     m_dialog->open(*window);
-}
-
-void DisplaysPane::colorSchemeEvent(const CZColorSchemeEvent &e)
-{
-    Pane::colorSchemeEvent(e);
-    updateColors();
 }
 
 void DisplaysPane::updateColors() noexcept

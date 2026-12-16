@@ -10,8 +10,7 @@ SettingsSidebar::SettingsSidebar(AKNode *parent) noexcept : MSidebar(parent)
 
     list.layout().setFlex(1.f);
 
-    const SkRegion empty;
-    searchShadowArea.setInputRegion(&empty);
+    searchShadowArea.setPassive();
     searchShadowArea.layout().setPositionType(YGPositionTypeAbsolute);
     searchShadowArea.layout().setPosition(YGEdgeTop, 0.f);
     searchShadowArea.layout().setPosition(YGEdgeLeft, 0.f);

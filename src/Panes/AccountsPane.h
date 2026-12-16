@@ -29,8 +29,6 @@ public:
     std::unique_ptr<CZ::AKIconTile> icon; ///< By the kind of account
     CZ::AKFontIcon chevron { "chevron_right", 18, &trailing };
 
-protected:
-    void colorSchemeEvent(const CZ::CZColorSchemeEvent &e) override;
 
 private:
     AccountsPane &m_pane;

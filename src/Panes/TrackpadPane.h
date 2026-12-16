@@ -42,8 +42,6 @@ public:
     /// Read again: the file may have been edited meanwhile.
     void paneShown() noexcept override;
 
-protected:
-    void colorSchemeEvent(const CZ::CZColorSchemeEvent &e) override;
 
 private:
     void load() noexcept;

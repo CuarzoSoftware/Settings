@@ -4,7 +4,6 @@
 #include <CZ/AK/AKTheme.h>
 #include <CZ/AK/Nodes/AKAvatar.h>
 #include <CZ/Core/CZTimer.h>
-#include <CZ/Core/Events/CZColorSchemeEvent.h>
 #include <CZ/Marco/Roles/MToplevel.h>
 #include <algorithm>
 #include <cstdlib>
@@ -68,12 +67,11 @@ static std::string Host(const std::string &url) noexcept
 
 AccountRow::AccountRow(AccountsPane &pane, AKNode *parent) noexcept : AKFormRow("", parent), m_pane(pane)
 {
-    const SkRegion empty;
-    chevron.setInputRegion(&empty);
-    chevron.setColor(AKTheme::SecondaryLabel.resolve(colorScheme()));
+    chevron.setPassive();
+    chevron.setColor(AKTheme::SecondaryLabel);
 
     setClickable(true);
-    onClicked.subscribe(this, [this](const auto &){ m_pane.showAccount(accountId); });
+    onClick.subscribe(this, [this](const auto &){ m_pane.showAccount(accountId); });
 }
 
 void AccountRow::set(const SVAccount &account) noexcept
@@ -82,20 +80,13 @@ void AccountRow::set(const SVAccount &account) noexcept
 
     if (!icon || m_type != account.type)
     {
-        const SkRegion empty;
         m_type = account.type;
         icon = std::make_unique<AKIconTile>(IconOf(account), ColorOf(account), 26, &leading);
-        icon->setInputRegion(&empty);
+        icon->setPassive();
     }
 
     title.setText(account.description);
     setSubtitle(ServicesSummary(account));
-}
-
-void AccountRow::colorSchemeEvent(const CZColorSchemeEvent &e)
-{
-    AKFormRow::colorSchemeEvent(e);
-    chevron.setColor(AKTheme::SecondaryLabel.resolve(colorScheme()));
 }
 
 /* --------------------------------------- AppAccessRow --------------------------------------- */
@@ -185,7 +176,7 @@ void AccountsPane::chooseType() noexcept
     caldav.setSubtitle("Calendars, reminders and contacts on iCloud, Fastmail, Nextcloud and other servers");
     d.own(std::make_unique<AKIconTile>("calendar_month", AKTheme::SystemRed, 26, &caldav.leading));
     caldav.setClickable(true);
-    caldav.onClicked.subscribe(&d, [this, &d](const auto &){
+    caldav.onClick.subscribe(&d, [this, &d](const auto &){
         d.close();
         // Not from the dialog's own event
         CZTimer::OneShot(0, [this](CZTimer*){ addCalDAV(); });
@@ -195,7 +186,7 @@ void AccountsPane::chooseType() noexcept
     mail.setSubtitle("Email from any provider, with IMAP or POP");
     d.own(std::make_unique<AKIconTile>("mail", AKTheme::SystemBlue, 26, &mail.leading));
     mail.setClickable(true);
-    mail.onClicked.subscribe(&d, [this, &d](const auto &){
+    mail.onClick.subscribe(&d, [this, &d](const auto &){
         d.close();
         CZTimer::OneShot(0, [this](CZTimer*){ addMail(); });
     });

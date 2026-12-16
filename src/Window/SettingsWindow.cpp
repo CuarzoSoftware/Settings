@@ -54,8 +54,7 @@ SettingsWindow::PaneArea::PaneArea(AKNode *parent) noexcept : AKSolidColor(AKThe
     title.setFontStyle(SkFontStyle(SkFontStyle::kBold_Weight, SkFontStyle::kNormal_Width, SkFontStyle::kUpright_Slant));
     title.setTextColor(AKTheme::Label);
     title.layout().setMargin(YGEdgeLeft, 8.f);
-    const SkRegion empty;
-    title.setInputRegion(&empty);
+    title.setPassive();
 
     scroll.layout().setFlex(1.f);
     scroll.slot()->layout().setPadding(YGEdgeHorizontal, PanePadding);
@@ -64,7 +63,7 @@ SettingsWindow::PaneArea::PaneArea(AKNode *parent) noexcept : AKSolidColor(AKThe
 
     separator.enableDiminishOpacityOnInactive(true);
 
-    toolbarShadowArea.setInputRegion(&empty);
+    toolbarShadowArea.setPassive();
     toolbarShadowArea.layout().setPositionType(YGPositionTypeAbsolute);
     toolbarShadowArea.layout().setPosition(YGEdgeTop, 0.f);
     toolbarShadowArea.layout().setPosition(YGEdgeLeft, 0.f);

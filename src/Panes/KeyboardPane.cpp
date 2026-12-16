@@ -6,8 +6,8 @@
 #include <CZ/AK/Nodes/AKSearchField.h>
 #include <CZ/AK/Nodes/AKScroll.h>
 #include <CZ/Marco/Roles/MToplevel.h>
-#include <CZ/Core/Events/CZColorSchemeEvent.h>
 #include <CZ/Core/Events/CZPointerButtonEvent.h>
+#include <CZ/Core/Events/CZPointerLeaveEvent.h>
 #include <linux/input-event-codes.h>
 #include <algorithm>
 #include <cctype>
@@ -42,8 +42,7 @@ ListRow::ListRow(const std::string &label, AKNode *parent) noexcept :
     AKSolidColor(0, parent),
     text(label, this)
 {
-    const SkRegion empty;
-    text.setInputRegion(&empty);
+    text.setPassive();
     text.setFontSize(13.f);
     layout().setFlexDirection(YGFlexDirectionRow);
     layout().setAlignItems(YGAlignCenter);
@@ -66,14 +65,20 @@ void ListRow::pointerButtonEvent(const CZPointerButtonEvent &e)
 {
     AKSolidColor::pointerButtonEvent(e);
 
-    if (e.button == BTN_LEFT && !e.pressed && onClicked)
+    if (e.button != BTN_LEFT)
+        return;
+
+    const bool clicked { !e.pressed && m_pressed };
+    m_pressed = e.pressed;
+
+    if (clicked && onClicked)
         onClicked();
 }
 
-void ListRow::colorSchemeEvent(const CZColorSchemeEvent &e)
+void ListRow::pointerLeaveEvent(const CZPointerLeaveEvent &e)
 {
-    AKSolidColor::colorSchemeEvent(e);
-    updateColors();
+    AKSolidColor::pointerLeaveEvent(e);
+    m_pressed = false;
 }
 
 void ListRow::updateColors() noexcept
@@ -113,8 +118,7 @@ KeyboardPane::KeyboardPane() noexcept : Pane("keyboard", "Keyboard")
     });
 
     // Input sources
-    const SkRegion empty;
-    sourcesText.setInputRegion(&empty);
+    sourcesText.setPassive();
     sourcesText.setFontSize(13.f);
     editSources.setBackgroundColor(AKTheme::ControlColor); // Plain (not the accent)
     editSources.setContentColor(AKTheme::ControlText);
@@ -181,8 +185,8 @@ void KeyboardPane::openSourcesDialog() noexcept
 
     // The sources, in a card
     auto &card { d.own(std::make_unique<AKRoundSolidColor>(0, CZBorderRadius::Make(8), &d.content)) };
-    card.setBackgroundColor(AKFormSection::CardColor.resolve(colorScheme()));
-    card.setStrokeColor(AKFormSection::CardBorder.resolve(colorScheme()));
+    card.setBackgroundColor(AKFormSection::CardColor);
+    card.setStrokeColor(AKFormSection::CardBorder);
     card.setStrokeWidth(1);
     card.enableChildrenClipping(true);
     card.layout().setFlexDirection(YGFlexDirectionColumn);
@@ -207,8 +211,8 @@ void KeyboardPane::openSourcesDialog() noexcept
     m_sd.picker = &picker;
     auto &search { d.own(std::make_unique<AKSearchField>("Search layouts", &picker)) };
     auto &catalogCard { d.own(std::make_unique<AKRoundSolidColor>(0, CZBorderRadius::Make(8), &picker)) };
-    catalogCard.setBackgroundColor(AKFormSection::CardColor.resolve(colorScheme()));
-    catalogCard.setStrokeColor(AKFormSection::CardBorder.resolve(colorScheme()));
+    catalogCard.setBackgroundColor(AKFormSection::CardColor);
+    catalogCard.setStrokeColor(AKFormSection::CardBorder);
     catalogCard.setStrokeWidth(1);
     catalogCard.enableChildrenClipping(true);
     catalogCard.layout().setHeight(220.f);
@@ -295,12 +299,6 @@ void KeyboardPane::fillCatalog(const std::string &filter) noexcept
             m_sd.picker->setVisible(false);
         };
     }
-}
-
-void KeyboardPane::colorSchemeEvent(const CZColorSchemeEvent &e)
-{
-    Pane::colorSchemeEvent(e);
-    updateColors();
 }
 
 void KeyboardPane::updateColors() noexcept

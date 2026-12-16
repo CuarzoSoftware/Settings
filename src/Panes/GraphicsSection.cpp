@@ -11,10 +11,9 @@ using namespace CZ;
 Notice::Notice(AKNode *parent) noexcept :
     AKRoundSolidColor(0x00000000, CZBorderRadius::Make(6), parent) // No fill: an orange outline
 {
-    const SkRegion empty;
-    setInputRegion(&empty);
-    icon.setInputRegion(&empty);
-    lines.setInputRegion(&empty);
+    setPassive();
+    icon.setPassive();
+    lines.setPassive();
 
     setStrokeColor(OrangeColor);
     setStrokeWidth(1);
@@ -45,8 +44,7 @@ void Notice::setText(const std::string &str) noexcept
     {
         const size_t end { std::min(str.find('\n', start), str.size()) };
         auto &line { m_lines.emplace_back(std::make_unique<AKText>(str.substr(start, end - start), &lines)) };
-        const SkRegion empty;
-        line->setInputRegion(&empty);
+        line->setPassive();
 
         // The rows' text size and weight, cut with "…" if wider than the notice
         line->setFontSize(13.f);

@@ -1,6 +1,5 @@
 #include <Panes/SoundPane.h>
 #include <CZ/AK/AKTheme.h>
-#include <CZ/Core/Events/CZColorSchemeEvent.h>
 #include <CZ/Core/Events/CZPointerButtonEvent.h>
 #include <linux/input-event-codes.h>
 #include <algorithm>
@@ -16,10 +15,9 @@ DeviceRow::DeviceRow(SoundPane &pane, AKNode *parent) noexcept :
     AKSolidColor(0, parent),
     m_pane(pane)
 {
-    const SkRegion empty;
-    name.setInputRegion(&empty);
-    typeColumn.setInputRegion(&empty);
-    type.setInputRegion(&empty);
+    name.setPassive();
+    typeColumn.setPassive();
+    type.setPassive();
 
     layout().setFlexDirection(YGFlexDirectionRow);
     layout().setAlignItems(YGAlignCenter);
@@ -56,12 +54,6 @@ void DeviceRow::pointerButtonEvent(const CZPointerButtonEvent &e)
         m_pane.deviceClicked(device);
 }
 
-void DeviceRow::colorSchemeEvent(const CZColorSchemeEvent &e)
-{
-    AKSolidColor::colorSchemeEvent(e);
-    updateColors();
-}
-
 void DeviceRow::updateColors() noexcept
 {
     setColor(m_selected ? AKTheme::SelectedContentBackground : CZAdaptiveColor(0));
@@ -77,9 +69,8 @@ VolumeSlider::VolumeSlider(AKNode *parent) noexcept :
     layout().setAlignItems(YGAlignCenter);
     layout().setGap(YGGutterColumn, 6.f);
 
-    const SkRegion empty;
-    quiet.setInputRegion(&empty);
-    loud.setInputRegion(&empty);
+    quiet.setPassive();
+    loud.setPassive();
 
     slider.setStyle(AKSlider::Style::Linear);
     slider.layout().setWidth(240.f);
@@ -89,15 +80,14 @@ VolumeSlider::VolumeSlider(AKNode *parent) noexcept :
 
 void VolumeSlider::updateColors() noexcept
 {
-    quiet.setColor(AKTheme::SecondaryLabel.resolve(colorScheme()));
-    loud.setColor(AKTheme::SecondaryLabel.resolve(colorScheme()));
+    quiet.setColor(AKTheme::SecondaryLabel);
+    loud.setColor(AKTheme::SecondaryLabel);
 }
 
 /* ----------------------------------------- SoundPane ----------------------------------------- */
 
 SoundPane::SoundPane() noexcept : Pane("sound", "Sound")
 {
-    const SkRegion empty;
     m_alerts = AlertSettings::Load();
 
     // Alert sound
@@ -165,12 +155,12 @@ SoundPane::SoundPane() noexcept : Pane("sound", "Sound")
     header.layout().setAlignItems(YGAlignCenter);
     header.layout().setHeight(26.f);
     header.layout().setPadding(YGEdgeHorizontal, AKFormRow::Padding);
-    header.setInputRegion(&empty);
-    headerName.setInputRegion(&empty);
-    headerType.setInputRegion(&empty);
+    header.setPassive();
+    headerName.setPassive();
+    headerType.setPassive();
     headerName.setFontSize(11.f);
     headerName.layout().setFlex(1.f);
-    headerTypeColumn.setInputRegion(&empty);
+    headerTypeColumn.setPassive();
     headerType.setFontSize(11.f);
     headerTypeColumn.layout().setWidthPercent(TypeColumn * 100.f);
     headerTypeColumn.layout().setFlexShrink(0.f);
@@ -320,12 +310,6 @@ void SoundPane::saveAlerts() noexcept
 void SoundPane::playAlertSound() noexcept
 {
     sound->play(AlertSettings::SoundPath(m_alerts.sound), m_alerts.device, m_alerts.volume);
-}
-
-void SoundPane::colorSchemeEvent(const CZColorSchemeEvent &e)
-{
-    Pane::colorSchemeEvent(e);
-    updateColors();
 }
 
 void SoundPane::updateColors() noexcept

@@ -35,7 +35,6 @@ public:
 
 protected:
     void pointerButtonEvent(const CZ::CZPointerButtonEvent &e) override;
-    void colorSchemeEvent(const CZ::CZColorSchemeEvent &e) override;
 
 private:
     void updateColors() noexcept;
@@ -108,8 +107,6 @@ public:
 
     CZ::AKText unavailable { "Sound settings aren't available: no audio server (PipeWire or PulseAudio) is running.", this };
 
-protected:
-    void colorSchemeEvent(const CZ::CZColorSchemeEvent &e) override;
 
 private:
     bool inputTab() const noexcept { return tab.selectedIndex() == 1; }

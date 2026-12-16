@@ -1,5 +1,4 @@
 #include <Panes/MousePane.h>
-#include <CZ/Core/Events/CZColorSchemeEvent.h>
 #include <algorithm>
 #include <cmath>
 #include <iterator>
@@ -58,12 +57,6 @@ void MousePane::load() noexcept
     natural.setOn(m_settings.naturalScrolling, false);
     doubleClick.setStep(ClosestStep(DoubleClickTimes, Int32(m_settings.doubleClickMs)));
     scroll.setStep(ClosestStep(ScrollSpeeds, m_settings.scrollSpeed));
-}
-
-void MousePane::colorSchemeEvent(const CZColorSchemeEvent &e)
-{
-    Pane::colorSchemeEvent(e);
-    updateColors();
 }
 
 void MousePane::updateColors() noexcept

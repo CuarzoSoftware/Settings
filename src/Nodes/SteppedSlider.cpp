@@ -14,9 +14,8 @@ SteppedSlider::SteppedSlider(const std::string &lowText, const std::string &high
     layout().setAlignItems(YGAlignCenter);
     layout().setGap(YGGutterColumn, 8.f);
 
-    const SkRegion empty;
-    low.setInputRegion(&empty);
-    high.setInputRegion(&empty);
+    low.setPassive();
+    high.setPassive();
     low.setFontSize(11.f);
     high.setFontSize(11.f);
     // Fixed widths (even if empty): the sliders of a pane line up

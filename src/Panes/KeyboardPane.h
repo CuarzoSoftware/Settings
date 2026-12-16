@@ -29,11 +29,11 @@ public:
 
 protected:
     void pointerButtonEvent(const CZ::CZPointerButtonEvent &e) override;
-    void colorSchemeEvent(const CZ::CZColorSchemeEvent &e) override;
+    void pointerLeaveEvent(const CZ::CZPointerLeaveEvent &e) override;
 
 private:
     void updateColors() noexcept;
-    bool m_selected { false };
+    bool m_selected { false }, m_pressed { false };
 };
 
 /**
@@ -69,8 +69,6 @@ public:
     CZ::AKText sourcesText { "", &sourcesRow.trailing };
     CZ::AKButton editSources { "Edit…", &sourcesRow.trailing };
 
-protected:
-    void colorSchemeEvent(const CZ::CZColorSchemeEvent &e) override;
 
 private:
     void updateBacklight() noexcept;

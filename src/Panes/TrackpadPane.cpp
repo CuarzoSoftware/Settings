@@ -1,5 +1,4 @@
 #include <Panes/TrackpadPane.h>
-#include <CZ/Core/Events/CZColorSchemeEvent.h>
 #include <algorithm>
 #include <cmath>
 
@@ -58,10 +57,4 @@ void TrackpadPane::load() noexcept
     expose.setOn(m_settings.expose, false);
     desktop.setOn(m_settings.showDesktop, false);
     launchpad.setOn(m_settings.launchpad, false);
-}
-
-void TrackpadPane::colorSchemeEvent(const CZColorSchemeEvent &e)
-{
-    Pane::colorSchemeEvent(e);
-    speed.updateColors();
 }

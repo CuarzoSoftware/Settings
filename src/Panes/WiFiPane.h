@@ -38,8 +38,6 @@ public:
     CZ::AKWiFiIcon signal { 100, 17, &trailing };
     CZ::AKIconButton more { "more_horiz", 20, &trailing }; // Known: its menu
 
-protected:
-    void colorSchemeEvent(const CZ::CZColorSchemeEvent &e) override;
 
 private:
     void updateIconColors() noexcept;
