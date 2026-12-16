@@ -83,7 +83,6 @@ private:
     void addMail() noexcept;
     void confirmDelete(const CZ::SVAccount &account) noexcept;
     void openDialog(std::unique_ptr<CZ::MDialog> dialog) noexcept;
-    static void FitDialog(CZ::MDialog &dialog) noexcept;
 
     std::vector<std::unique_ptr<AccountRow>> m_rows;
     std::vector<std::unique_ptr<AppAccessRow>> m_appRows;
@@ -105,7 +104,7 @@ private:
         bool busy { false };
     };
     void addStatus(CZ::MDialog &dialog, SignIn &signIn) noexcept;
-    void showStatus(CZ::MDialog &dialog, bool busy, const std::string &text, bool error) noexcept;
+    void showStatus(bool busy, const std::string &text, bool error) noexcept;
     void saveAccount(CZ::MDialog &dialog, const CZ::SVAccount &account, const std::string &password) noexcept;
     std::unique_ptr<SignIn> m_signIn;
     CZ::UInt64 m_signInSerial { 0 }; // Results of a dialog that's gone are ignored

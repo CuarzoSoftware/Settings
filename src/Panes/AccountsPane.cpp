@@ -222,7 +222,7 @@ void AccountsPane::addStatus(MDialog &d, SignIn &signIn) noexcept
     s->status->setVisible(false);
 }
 
-void AccountsPane::showStatus(MDialog &d, bool busy, const std::string &text, bool error) noexcept
+void AccountsPane::showStatus(bool busy, const std::string &text, bool error) noexcept
 {
     SignIn *s { m_signIn.get() };
 
@@ -236,19 +236,18 @@ void AccountsPane::showStatus(MDialog &d, bool busy, const std::string &text, bo
     s->statusText->setText(text);
     s->statusText->setTextColor(error ? AKTheme::SystemRed : AKTheme::SecondaryLabel);
     s->signIn->setEnabled(!busy);
-    FitDialog(d);
 }
 
 void AccountsPane::saveAccount(MDialog &d, const SVAccount &account, const std::string &password) noexcept
 {
-    showStatus(d, true, "Saving…", false);
+    showStatus(true, "Saving…", false);
 
     accounts->add(account, password, [this, &d, serial = m_signInSerial](bool ok, const std::string &error){
         if (serial != m_signInSerial || !m_signIn)
             return;
 
         if (!ok)
-            return showStatus(d, false, error, true);
+            return showStatus(false, error, true);
 
         m_signIn.reset();
         m_signInSerial++;
@@ -298,7 +297,7 @@ void AccountsPane::addCalDAV() noexcept
             s->signIn->setEnabled(!s->busy && valid());
     };
 
-    const auto applyType = [this, refresh, &d]{
+    const auto applyType = [this, refresh]{
         SignIn *s { m_signIn.get() };
 
         if (!s)
@@ -315,7 +314,6 @@ void AccountsPane::addCalDAV() noexcept
         s->server->setVisible(manual);
         s->status->setVisible(false);
         refresh();
-        FitDialog(d);
     };
 
     d.addButton("Cancel", MDialog::Role::Cancel, [this]{
@@ -336,7 +334,7 @@ void AccountsPane::addCalDAV() noexcept
         const std::string password { s->password->text() };
         const UInt64 serial { m_signInSerial };
 
-        showStatus(d, true, "Signing in…", false);
+        showStatus(true, "Signing in…", false);
 
         accounts->discoverCalDAV(address, username, password,
             [this, &d, serial, manual, address, username, password](const SVCalDAVDiscovery &found){
@@ -345,11 +343,11 @@ void AccountsPane::addCalDAV() noexcept
                 return;
 
             if (!found.ok())
-                return showStatus(d, false, found.message, true);
+                return showStatus(false, found.message, true);
 
             for (const auto &a : accounts->accounts())
                 if (a.server == found.server && a.username == username)
-                    return showStatus(d, false, "This account was already added.", true);
+                    return showStatus(false, "This account was already added.", true);
 
             SVAccount account;
             account.type = SVAccount::Type::CalDAV;
@@ -490,19 +488,19 @@ void AccountsPane::addMail() noexcept
             request.outgoing = ServerAddress(s->outgoing->text(), s->outgoingPort->text(), PortSMTP);
         }
 
-        showStatus(d, true, manual && !request.incoming.empty() && !request.outgoing.empty() ? "Signing in…" : "Looking for the servers and signing in…", false);
+        showStatus(true, manual && !request.incoming.empty() && !request.outgoing.empty() ? "Signing in…" : "Looking for the servers and signing in…", false);
 
         accounts->discoverMail(request, [this, &d, serial = m_signInSerial, request, fullName = s->fullName->text()](const SVMailDiscovery &found){
             if (serial != m_signInSerial || !m_signIn)
                 return;
 
             if (!found.ok())
-                return showStatus(d, false, (found.outgoingFailed ? "Mail can be received, but not sent. " : "") + found.error.message, true);
+                return showStatus(false, (found.outgoingFailed ? "Mail can be received, but not sent. " : "") + found.error.message, true);
 
             for (const auto &a : accounts->accounts())
                 if (a.type == SVAccount::Type::Mail && a.mail.incoming.host == found.settings.incoming.host &&
                     a.mail.incoming.username == found.settings.incoming.username && a.mail.protocol == found.settings.protocol)
-                    return showStatus(d, false, "This account was already added.", true);
+                    return showStatus(false, "This account was already added.", true);
 
             SVAccount account;
             account.type = SVAccount::Type::Mail;
@@ -519,7 +517,7 @@ void AccountsPane::addMail() noexcept
         return false;
     });
 
-    s->type->onSelected.subscribe(&d, [this, refresh, &d](size_t index){
+    s->type->onSelected.subscribe(&d, [this, refresh](size_t index){
         if (SignIn *s { m_signIn.get() })
         {
             s->username->setVisible(index > 0);
@@ -535,7 +533,6 @@ void AccountsPane::addMail() noexcept
 
             s->status->setVisible(false);
             refresh();
-            FitDialog(d);
         }
     });
 
@@ -696,15 +693,6 @@ void AccountsPane::confirmDelete(const SVAccount &account) noexcept
         return true;
     });
     openDialog(std::move(dialog));
-}
-
-void AccountsPane::FitDialog(MDialog &dialog) noexcept
-{
-    if (!dialog.mapped())
-        return;
-
-    // Grows by itself (content overflowing), not shrinks
-    dialog.layout().setHeight(dialog.minContentSize().height());
 }
 
 void AccountsPane::openDialog(std::unique_ptr<MDialog> dialog) noexcept

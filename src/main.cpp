@@ -1,4 +1,5 @@
 #include <CZ/Marco/MApp.h>
+#include <CZ/Marco/MAppRequest.h>
 #include <CZ/Marco/Roles/MAboutWindow.h>
 #include <CZ/Heaven/Client/HNClient.h>
 #include <Window/SettingsWindow.h>
@@ -15,6 +16,19 @@ int main(int argc, char *argv[])
     if (argc > 1 && std::strcmp(argv[1], "--account-access") == 0)
         return RunAccessPrompt(argc > 2 ? argv[2] : "");
 
+    // E.g. `cz-settings displays`: opens that section (unknown ones are ignored)
+    MAppRequest request;
+
+    if (argc > 1)
+    {
+        request.action = "show";
+        request.parameters = { argv[1] };
+    }
+
+    // Already running: that one comes forward
+    if (request.send("org.cuarzo.Settings"))
+        return 0;
+
     // Displays: wlr-output-management
     MOptions options;
     options.extensions.add(MOutputManagerExt);
@@ -28,9 +42,15 @@ int main(int argc, char *argv[])
 
     SettingsWindow window;
 
-    // E.g. `cz-settings displays`: opens that section (unknown ones are ignored)
-    if (argc > 1)
-        window.show(argv[1]);
+    if (!request.action.empty())
+        window.show(request.parameter());
+
+    app->setRequestHandler([&window](const MAppRequest &request){
+        if (request.action == "show")
+            window.show(request.parameter());
+
+        window.activate(request.activationToken);
+    });
 
     // Like macOS's System Settings: closing the window quits the app.
     window.onMappedChanged.subscribe(&window, [&window, &app]{
