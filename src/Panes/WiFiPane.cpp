@@ -344,7 +344,6 @@ void WiFiPane::colorSchemeEvent(const CZColorSchemeEvent &e)
 
 void WiFiPane::updateColors() noexcept
 {
-    const CZColorScheme scheme { colorScheme() };
     statusText.setTextColor(AKTheme::SecondaryLabel);
     warningText.setTextColor(AKTheme::SecondaryLabel);
     warningIcon.setColor(AKTheme::SystemYellow);
