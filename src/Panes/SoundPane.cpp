@@ -12,7 +12,7 @@ static constexpr SkScalar TypeColumn { 0.36f }; // Of the table's width
 /* ----------------------------------------- DeviceRow ----------------------------------------- */
 
 DeviceRow::DeviceRow(SoundPane &pane, AKNode *parent) noexcept :
-    AKSolidColor(0, parent),
+    AKRoundSolidColor(0, CZBorderRadius::Make(SelectionRadius), parent),
     m_pane(pane)
 {
     name.setPassive();
@@ -22,7 +22,8 @@ DeviceRow::DeviceRow(SoundPane &pane, AKNode *parent) noexcept :
     layout().setFlexDirection(YGFlexDirectionRow);
     layout().setAlignItems(YGAlignCenter);
     layout().setHeight(TableRowHeight);
-    layout().setPadding(YGEdgeHorizontal, AKFormRow::Padding);
+    layout().setMargin(YGEdgeHorizontal, SelectionInset);
+    layout().setPadding(YGEdgeHorizontal, AKFormRow::Padding - SelectionInset); // In line with the header
     layout().setFlexShrink(0.f);
     name.setFontSize(13.f);
     name.layout().setFlex(1.f);
@@ -48,7 +49,7 @@ void DeviceRow::set(const SVAudioDevice &d, bool selected) noexcept
 
 void DeviceRow::pointerButtonEvent(const CZPointerButtonEvent &e)
 {
-    AKSolidColor::pointerButtonEvent(e);
+    AKRoundSolidColor::pointerButtonEvent(e);
 
     if (e.button == BTN_LEFT && e.pressed && !m_selected)
         m_pane.deviceClicked(device);
@@ -56,7 +57,7 @@ void DeviceRow::pointerButtonEvent(const CZPointerButtonEvent &e)
 
 void DeviceRow::updateColors() noexcept
 {
-    setColor(m_selected ? AKTheme::SelectedContentBackground : CZAdaptiveColor(0));
+    setBackgroundColor(m_selected ? AKTheme::SelectedContentBackground : CZAdaptiveColor(0));
     name.setTextColor(m_selected ? AKTheme::White : AKTheme::Label);
     type.setTextColor(m_selected ? AKTheme::White : AKTheme::Label);
 }
@@ -165,7 +166,7 @@ SoundPane::SoundPane() noexcept : Pane("sound", "Sound")
     headerTypeColumn.layout().setWidthPercent(TypeColumn * 100.f);
     headerTypeColumn.layout().setFlexShrink(0.f);
 
-    rows.layout().setPadding(YGEdgeBottom, 6.f); // The selected row's fill clear of the round corners
+    rows.layout().setPadding(YGEdgeVertical, SelectionInset);
     emptyText.setFontSize(13.f);
     emptyText.layout().setMargin(YGEdgeAll, AKFormRow::Padding);
 
@@ -230,6 +231,8 @@ void SoundPane::update() noexcept
     volumeRow.setVisible(true);
     volume.slider.setValue(selected ? std::min(sel.volume, 1.f) : 0.f);
     muteRow.setVisible(!input);
+    volume.setVisible(s.loaded); // Not shown at 0 (or not muted) until it's known
+    mute.setVisible(s.loaded);
     mute.setEnabled(selected);
 
     if (!input && selected && mute.on() != sel.muted)

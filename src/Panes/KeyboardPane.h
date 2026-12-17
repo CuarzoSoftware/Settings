@@ -18,7 +18,7 @@
 #include <vector>
 
 /// A selectable row of a list (in the Input Sources dialog).
-class ListRow final : public CZ::AKSolidColor
+class ListRow final : public CZ::AKRoundSolidColor
 {
 public:
     ListRow(const std::string &text, CZ::AKNode *parent) noexcept;

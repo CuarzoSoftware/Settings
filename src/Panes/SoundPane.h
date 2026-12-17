@@ -21,7 +21,7 @@
 class SoundPane;
 
 /// A device of the Output & Input table: [name][type]. Clicking it makes it the default one.
-class DeviceRow final : public CZ::AKSolidColor
+class DeviceRow final : public CZ::AKRoundSolidColor
 {
 public:
     DeviceRow(SoundPane &pane, CZ::AKNode *parent) noexcept;

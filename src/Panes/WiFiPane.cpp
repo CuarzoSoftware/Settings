@@ -134,6 +134,7 @@ void WiFiPane::update() noexcept
     const SVWiFiState &s { wifi->state() };
     const bool on { s.available && s.enabled };
 
+    toggle.setVisible(s.loaded); // Not shown off until it's known
     toggle.setOn(on);
     toggle.setEnabled(s.available);
 

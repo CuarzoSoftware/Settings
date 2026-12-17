@@ -4,6 +4,11 @@
 #include <CZ/AK/Nodes/AKContainer.h>
 #include <string>
 
+/// The fill of a selected row in a list inside a card: inset from its edges and round, so it
+/// doesn't stick out of the card's corners.
+static constexpr CZ::Int32 SelectionRadius { 5 };
+static constexpr SkScalar SelectionInset { 5.f };
+
 /**
  * @brief A page of settings, shown next to the sidebar (see SettingsWindow).
  *

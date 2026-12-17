@@ -39,7 +39,7 @@ static std::string Lower(std::string s) noexcept
 /* ------------------------------------------ ListRow ------------------------------------------ */
 
 ListRow::ListRow(const std::string &label, AKNode *parent) noexcept :
-    AKSolidColor(0, parent),
+    AKRoundSolidColor(0, CZBorderRadius::Make(SelectionRadius), parent),
     text(label, this)
 {
     text.setPassive();
@@ -47,7 +47,8 @@ ListRow::ListRow(const std::string &label, AKNode *parent) noexcept :
     layout().setFlexDirection(YGFlexDirectionRow);
     layout().setAlignItems(YGAlignCenter);
     layout().setHeight(26.f);
-    layout().setPadding(YGEdgeHorizontal, 10.f);
+    layout().setMargin(YGEdgeHorizontal, SelectionInset);
+    layout().setPadding(YGEdgeHorizontal, 10.f - SelectionInset);
     layout().setFlexShrink(0.f);
     updateColors();
 }
@@ -63,7 +64,7 @@ void ListRow::setSelected(bool selected) noexcept
 
 void ListRow::pointerButtonEvent(const CZPointerButtonEvent &e)
 {
-    AKSolidColor::pointerButtonEvent(e);
+    AKRoundSolidColor::pointerButtonEvent(e);
 
     if (e.button != BTN_LEFT)
         return;
@@ -77,13 +78,13 @@ void ListRow::pointerButtonEvent(const CZPointerButtonEvent &e)
 
 void ListRow::pointerLeaveEvent(const CZPointerLeaveEvent &e)
 {
-    AKSolidColor::pointerLeaveEvent(e);
+    AKRoundSolidColor::pointerLeaveEvent(e);
     m_pressed = false;
 }
 
 void ListRow::updateColors() noexcept
 {
-    setColor(m_selected ? AKTheme::SelectedContentBackground : CZAdaptiveColor(0));
+    setBackgroundColor(m_selected ? AKTheme::SelectedContentBackground : CZAdaptiveColor(0));
     text.setTextColor(m_selected ? AKTheme::White : AKTheme::Label);
 }
 
@@ -189,7 +190,7 @@ void KeyboardPane::openSourcesDialog() noexcept
     card.setStrokeWidth(1);
     card.enableChildrenClipping(true);
     card.layout().setFlexDirection(YGFlexDirectionColumn);
-    card.layout().setPadding(YGEdgeVertical, 4.f);
+    card.layout().setPadding(YGEdgeVertical, SelectionInset);
     card.layout().setMinHeight(90.f);
     m_sd.list = &card;
 
@@ -219,7 +220,7 @@ void KeyboardPane::openSourcesDialog() noexcept
     scroll.layout().setFlex(1.f);
     auto &catalog { d.own(std::make_unique<AKContainer>(YGFlexDirectionColumn, false, &scroll)) };
     catalog.layout().setWidthPercent(100.f);
-    catalog.layout().setPadding(YGEdgeVertical, 4.f);
+    catalog.layout().setPadding(YGEdgeVertical, SelectionInset);
     m_sd.catalog = &catalog;
 
     add.onClick.subscribe(&d, [this, &search](const auto &){
