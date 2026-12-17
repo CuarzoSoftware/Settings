@@ -4,6 +4,12 @@ using namespace CZ;
 
 AccessibilityPane::AccessibilityPane() noexcept : Pane("accessibility", "Accessibility")
 {
+    reduceTransparencyRow.setSubtitle("Menus, bars and sidebars are opaque instead of blurring what's behind them");
+    reduceTransparency.onToggled.subscribe(this, [this](bool on){
+        m_settings.reduceTransparency = on;
+        m_settings.save();
+    });
+
     scrollZoomRow.setSubtitle("Scroll up or down while holding the modifier key to zoom in or out");
     scrollZoom.onToggled.subscribe(this, [this](bool on){
         m_settings.scrollZoom = on;
@@ -30,6 +36,7 @@ void AccessibilityPane::paneShown() noexcept
 void AccessibilityPane::load() noexcept
 {
     m_settings = AccessibilitySettings::Load();
+    reduceTransparency.setChecked(m_settings.reduceTransparency);
     scrollZoom.setChecked(m_settings.scrollZoom);
     modifier.setSelectedIndex(size_t(m_settings.zoomModifier));
     modifier.setEnabled(m_settings.scrollZoom);

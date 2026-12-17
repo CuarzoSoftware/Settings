@@ -17,6 +17,7 @@ cz_marco_dep        = dependency('cz-marco', fallback:['cz-marco', 'cz_marco_dep
 cz_heaven_client_dep = dependency('cz-heaven-client', fallback:['cz-heaven', 'cz_heaven_client_dep']) # The menu bar
 cz_services_dep     = dependency('cz-services', fallback:['cz-services', 'cz_services_dep'])
 cz_xdgkit_dep       = dependency('cz-xdgkit', fallback:['cz-xdgkit', 'cz_xdgkit_dep']) # The GPUs (Displays > Graphics)
+cz_asset_broker_dep = dependency('cz-asset-broker', fallback:['cz-asset-broker', 'cz_asset_broker_dep']) # Shared assets (Displays > Graphics)
 systemd_dep         = dependency(['libsystemd', 'libelogind', 'basu'])
 
 executable(
@@ -33,6 +34,7 @@ executable(
         cz_heaven_client_dep,
         cz_services_dep,
         cz_xdgkit_dep,
+        cz_asset_broker_dep,
         systemd_dep
     ],
     install : true)

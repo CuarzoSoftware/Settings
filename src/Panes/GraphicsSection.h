@@ -7,6 +7,7 @@
 #include <CZ/AK/Nodes/AKFormRow.h>
 #include <CZ/AK/Nodes/AKRoundSolidColor.h>
 #include <CZ/AK/Nodes/AKSwitch.h>
+#include <CZ/AK/Nodes/AKButton.h>
 #include <CZ/AK/Nodes/AKText.h>
 #include <CZ/AK/Nodes/AKFontIcon.h>
 #include <CZ/Marco/Nodes/MPopUpButton.h>
@@ -44,6 +45,7 @@ private:
 /**
  * @brief Displays > Graphics: the GPU Crystals renders with, the graphics API, the screens'
  *        buffering, direct scanout of fullscreen windows, the DRM API and how the cursor is moved.
+ *        Below, whether apps share their graphics assets (cz-asset-broker) and how much memory it saves.
  *
  * Saved to GraphicsSettings right away, applied by Crystals when the session starts: a notice asks
  * to log out and back in while the saved settings differ from the ones the session runs with.
@@ -86,9 +88,22 @@ public:
     /// settings differ from the session's
     Notice restartNotice { this };
 
+    /// Whether apps share icons, window shadows, wallpapers… through the cz-asset-broker service
+    /// (see ABCore::Enabled()), and how much memory it saves
+    CZ::AKFormSection sharingSection { "Shared Assets", this };
+    Notice sharingNotice { this };
+
+    CZ::AKFormRow sharingRow { "Share graphics assets", &sharingSection.card };
+    CZ::AKSwitch sharing { true, &sharingRow.trailing };
+
+    CZ::AKFormRow savedRow { "Memory saved", &sharingSection.card };
+    CZ::AKButton check { "Check", &savedRow.trailing };
+
 private:
     void save() noexcept;
     void update() noexcept;
+    void updateSharing() noexcept;
+    void checkSaved() noexcept;
 
     GraphicsSettings m_settings;
 

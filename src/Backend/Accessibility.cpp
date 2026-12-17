@@ -46,6 +46,8 @@ AccessibilitySettings AccessibilitySettings::Load() noexcept
             s.scrollZoom = value == "true" || value == "1";
         else if (key == "ZoomModifier")
             s.zoomModifier = value == "Alt" ? Modifier::Alt : value == "Control" ? Modifier::Control : Modifier::Super;
+        else if (key == "ReduceTransparency")
+            s.reduceTransparency = value == "true" || value == "1";
     }
 
     return s;
@@ -73,6 +75,8 @@ void AccessibilitySettings::save() const noexcept
         const char *modifier { zoomModifier == Modifier::Alt ? "Alt" : zoomModifier == Modifier::Super ? "Super" : "Control" };
 
         file << "# Written by System Settings (Accessibility), applied by Crystals\n"
+             << "[Display]\n"
+             << "ReduceTransparency=" << (reduceTransparency ? "true" : "false") << "\n"
              << "[Zoom]\n"
              << "ScrollZoom=" << (scrollZoom ? "true" : "false") << "\n"
              << "ZoomModifier=" << modifier << "\n";

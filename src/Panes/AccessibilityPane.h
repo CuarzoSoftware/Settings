@@ -9,7 +9,8 @@
 #include <CZ/Marco/Nodes/MPopUpButton.h>
 
 /**
- * @brief Accessibility: zoom (scrolling while holding a modifier key zooms the screen).
+ * @brief Accessibility: display (reduce transparency: no background blur in apps) and zoom
+ *        (scrolling while holding a modifier key zooms the screen).
  *
  * Saved to AccessibilitySettings (applied by Crystals right away).
  */
@@ -17,6 +18,10 @@ class AccessibilityPane final : public Pane
 {
 public:
     AccessibilityPane() noexcept;
+
+    CZ::AKFormSection display { "Display", this };
+    CZ::AKFormRow reduceTransparencyRow { "Reduce transparency", &display.card };
+    CZ::AKCheckBox reduceTransparency { "", false, &reduceTransparencyRow.trailing };
 
     CZ::AKFormSection zoom { "Zoom", this };
     CZ::AKFormRow scrollZoomRow { "Use scroll gesture with modifier keys to zoom", &zoom.card };

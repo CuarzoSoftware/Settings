@@ -1,6 +1,8 @@
 #include <Panes/GraphicsSection.h>
 #include <CZ/AK/AKTheme.h>
 #include <CZ/XDG/XDGGPU.h>
+#include <CZ/AssetBroker/ABCore.h>
+#include <format>
 #include <iterator>
 #include <algorithm>
 
@@ -78,6 +80,16 @@ GraphicsSection::GraphicsSection(AKNode *parent) noexcept :
 
     // Right below the section's title, above its rows
     restartNotice.insertBefore(&section.card);
+    sharingNotice.insertBefore(&sharingSection.card);
+    sharingSection.layout().setMargin(YGEdgeTop, 12.f);
+
+    sharing.onToggled.subscribe(this, [this](bool on){
+        ABCore::SetEnabled(on);
+        updateSharing();
+    });
+
+    check.setStyle(AKButton::Style::Plain);
+    check.onClick.subscribe(this, [this](const auto &){ checkSaved(); });
 
     gpu.onSelected.subscribe(this, [this](size_t i){
         // 0: Automatic, then the cards in XDGGPU::List() order
@@ -153,6 +165,55 @@ void GraphicsSection::load() noexcept
     api.setSelectedIndex(m_settings.legacyAPI ? 1 : 0);
     cursor.setOn(m_settings.legacyCursor, false);
     update();
+
+    sharing.setOn(ABCore::Enabled(), false);
+    savedRow.setSubtitle("");
+    updateSharing();
+}
+
+void GraphicsSection::updateSharing() noexcept
+{
+    const bool enabled { ABCore::Enabled() };
+
+    // Not recorded (a session started by an older Crystals): it shared them (the default)
+    const bool session { ABCore::SessionEnabled().value_or(true) };
+
+    sharingRow.setSubtitle(enabled
+        ? "Apps use one copy of icons, shadows and wallpapers"
+        : "Each app makes its own copy");
+
+    sharingNotice.setText(enabled != session ? "Log out and back in to apply this change." : "");
+
+    // Only while the session shares them: asking starts the service otherwise
+    savedRow.setVisible(session && enabled);
+}
+
+static std::string Bytes(UInt64 bytes) noexcept
+{
+    if (bytes >= 1000 * 1000 * 1000)
+        return std::format("{:.1f} GB", bytes / 1e9);
+
+    if (bytes >= 1000 * 1000)
+        return std::format("{:.1f} MB", bytes / 1e6);
+
+    return std::format("{} KB", (bytes + 999) / 1000);
+}
+
+void GraphicsSection::checkSaved() noexcept
+{
+    const auto stats { ABCore::QueryStats() };
+
+    if (!stats)
+    {
+        savedRow.setSubtitle("The service isn't running");
+        return;
+    }
+
+    const UInt64 saved { stats->unsharedBytes > stats->usedBytes ? stats->unsharedBytes - stats->usedBytes : 0 };
+
+    // e.g. "48.2 MB: 21.5 MB used instead of 69.7 MB (312 images, 7 apps)"
+    savedRow.setSubtitle(std::format("{}: {} used instead of {} ({} images, {} apps)",
+        Bytes(saved), Bytes(stats->usedBytes), Bytes(stats->unsharedBytes), stats->assets, stats->clients));
 }
 
 void GraphicsSection::save() noexcept
