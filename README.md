@@ -34,6 +34,9 @@ settings) and the selected section's pane next to it, with back and forward navi
   password (Immediately, the default, to 8 hours, or Never), like macOS's. Immediately: the screens
   go black (and take no input) before it sleeps, and the lock screen opens when it wakes up. Saved to `~/.config/cz-crystals/lockscreen.conf`, read by Crystals
   each time it sleeps and wakes up.
+- **Internet Accounts**: the mail (IMAP, POP) and CalDAV accounts apps use, and which apps may use
+  them. Accounts can be exported to a configuration profile (`.mobileconfig`, the format of macOS
+  and iOS) and imported from one, without their passwords: importing asks for them.
 
 The other sections show a placeholder for now.
 

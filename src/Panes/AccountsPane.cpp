@@ -4,9 +4,11 @@
 #include <CZ/AK/AKTheme.h>
 #include <CZ/AK/Nodes/AKAvatar.h>
 #include <CZ/Core/CZTimer.h>
+#include <CZ/Services/SVAccountProfile.h>
 #include <CZ/Marco/Roles/MToplevel.h>
 #include <algorithm>
 #include <cstdlib>
+#include <fstream>
 
 using namespace CZ;
 
@@ -121,6 +123,27 @@ AccountsPane::AccountsPane() noexcept : Pane("accounts", "Internet Accounts")
     buttons.layout().setJustifyContent(YGJustifyFlexEnd);
     buttons.layout().setMargin(YGEdgeTop, -10.f);
 
+    buttons.layout().setGap(YGGutterColumn, 8.f);
+
+    importButton.setStyle(AKButton::Style::Plain);
+    importButton.onClick.subscribe(this, [this](const auto &){
+        MFileChooser::Options options;
+        options.title = "Import Accounts";
+        options.acceptLabel = "Open";
+        options.filters = { { "Configuration Profiles", { std::string("*") + SVAccountProfile::Extension }, { SVAccountProfile::MimeType } } };
+        m_chooser.open(window(), options, [this](const std::vector<std::filesystem::path> &files, size_t){
+            if (!files.empty())
+                importFile(files.front());
+        });
+    });
+
+    exportButton.setStyle(AKButton::Style::Plain);
+    exportButton.onClick.subscribe(this, [this](const auto &){
+        const auto &all { accounts->accounts() };
+        chooseAccounts("Export Accounts", "Choose the accounts to save in a file, to add them in another computer. Their passwords aren’t included.",
+                       "Export…", all, std::vector<bool>(all.size(), false), [this](const std::vector<SVAccount> &chosen){ exportAccounts(chosen); });
+    });
+
     // A plain button (not the accent color), like macOS's
     addButton.setStyle(AKButton::Style::Plain);
     addButton.onClick.subscribe(this, [this](const auto &){ chooseType(); });
@@ -144,6 +167,7 @@ void AccountsPane::update() noexcept
         m_rows[i]->set(list_[i]);
 
     emptyRow.setVisible(list_.empty());
+    exportButton.setEnabled(!list_.empty());
     list.updateSeparators();
 
     // The apps that asked (System Settings itself isn't listed)
@@ -254,6 +278,10 @@ void AccountsPane::saveAccount(MDialog &d, const SVAccount &account, const std::
 
         if (m_dialog)
             m_dialog->close();
+
+        // Importing several
+        if (!m_imports.empty())
+            CZTimer::OneShot(0, [this](CZTimer*){ importNext(); });
     });
 }
 
@@ -695,11 +723,281 @@ void AccountsPane::confirmDelete(const SVAccount &account) noexcept
     openDialog(std::move(dialog));
 }
 
+/* ------------------------------------- Importing, exporting ------------------------------------- */
+
+void AccountsPane::tell(const std::string &title, const std::string &text) noexcept
+{
+    auto dialog { std::make_unique<MDialog>(title, text) };
+    dialog->setIcon("alternate_email", AKTheme::SystemBlue);
+    dialog->addButton("OK", MDialog::Role::Default);
+    openDialog(std::move(dialog));
+}
+
+void AccountsPane::chooseAccounts(const std::string &title, const std::string &text, const std::string &accept, const std::vector<SVAccount> &list,
+                                  const std::vector<bool> &unavailable, std::function<void(const std::vector<SVAccount>&)> done) noexcept
+{
+    auto dialog { std::make_unique<MDialog>(title, text) };
+    dialog->setIcon("alternate_email", AKTheme::SystemBlue);
+    dialog->layout().setWidth(DialogWidth);
+
+    MDialog &d { *dialog };
+    auto &section { d.own(std::make_unique<AKFormSection>("", &d.content)) };
+    const auto toggles { std::make_shared<std::vector<AKSwitch*>>() };
+
+    for (size_t i = 0; i < list.size(); i++)
+    {
+        const SVAccount &a { list[i] };
+        const bool available { !unavailable[i] };
+        auto &row { d.own(std::make_unique<AKFormRow>(a.description, &section.card)) };
+        row.setSubtitle(!available ? "Already added" : a.username == a.description ? a.typeName() : a.typeName() + " · " + a.username);
+        d.own(std::make_unique<AKIconTile>(IconOf(a), ColorOf(a), 26, &row.leading));
+        auto &toggle { d.own(std::make_unique<AKSwitch>(available, &row.trailing)) };
+        toggle.setEnabled(available);
+        toggles->push_back(&toggle);
+    }
+
+    section.updateSeparators();
+    d.addButton("Cancel", MDialog::Role::Cancel);
+
+    AKButton &button { d.addButton(accept, MDialog::Role::Default, [toggles, list, done]{
+        std::vector<SVAccount> chosen;
+
+        for (size_t i = 0; i < list.size(); i++)
+            if ((*toggles)[i]->on())
+                chosen.push_back(list[i]);
+
+        if (chosen.empty())
+            return false;
+
+        // After this dialog closes
+        CZTimer::OneShot(0, [done, chosen](CZTimer*){ done(chosen); });
+        return true;
+    }) };
+
+    const auto refresh = [toggles, &button]{
+        button.setEnabled(std::any_of(toggles->begin(), toggles->end(), [](const AKSwitch *s){ return s->on(); })); };
+
+    for (AKSwitch *toggle : *toggles)
+        toggle->onToggled.subscribe(&d, [refresh](bool){ refresh(); });
+
+    refresh();
+    openDialog(std::move(dialog));
+}
+
+void AccountsPane::exportAccounts(const std::vector<SVAccount> &list) noexcept
+{
+    MFileChooser::Options options;
+    options.title = "Export Accounts";
+    options.acceptLabel = "Export";
+    options.name = std::string("Internet Accounts") + SVAccountProfile::Extension;
+    options.filters = { { "Configuration Profile", { std::string("*") + SVAccountProfile::Extension }, {} } };
+
+    m_chooser.save(window(), options, [this, list](const std::vector<std::filesystem::path> &files, size_t){
+        if (files.empty())
+            return;
+
+        std::ofstream file { files.front(), std::ios::trunc | std::ios::binary };
+        file << SVAccountProfile::Write(list);
+        file.close();
+
+        if (!file)
+            tell("The accounts couldn’t be exported.", "“" + files.front().string() + "” can’t be written.");
+    });
+}
+
+void AccountsPane::importFile(const std::filesystem::path &path) noexcept
+{
+    static constexpr size_t MaxSize { 4 << 20 };
+    std::ifstream file { path, std::ios::binary };
+    std::string text(MaxSize + 1, '\0');
+    file.read(text.data(), std::streamsize(text.size()));
+    text.resize(size_t(std::max<std::streamsize>(file.gcount(), 0)));
+
+    const std::string title { "“" + path.filename().string() + "” couldn’t be imported." };
+
+    if (text.empty())
+        return tell(title, "It can’t be read, or it’s empty.");
+
+    if (text.size() > MaxSize)
+        return tell(title, "It’s too big to be a configuration profile.");
+
+    const SVAccountProfile::Content content { SVAccountProfile::Read(text) };
+
+    if (!content.error.empty())
+        return tell(title, content.error);
+
+    if (content.accounts.empty())
+        return tell(title, content.unsupported ? "Its accounts are incomplete, or of kinds that aren’t supported." : "It has no Internet accounts.");
+
+    std::vector<bool> added;
+
+    for (const SVAccount &a : content.accounts)
+        added.push_back(std::any_of(accounts->accounts().begin(), accounts->accounts().end(), [&a](const SVAccount &b){ return SVAccountProfile::Same(a, b); }));
+
+    std::string message { "Choose the accounts to add. You’ll be asked for their passwords: they aren’t in the file." };
+
+    if (content.unsupported)
+        message += content.unsupported == 1 ? " Another account in it is incomplete, or isn’t supported." :
+            " Other " + std::to_string(content.unsupported) + " accounts in it are incomplete, or aren’t supported.";
+
+    chooseAccounts("Import Accounts", message, "Continue", content.accounts, added, [this](const std::vector<SVAccount> &chosen){
+        m_imports = chosen;
+        m_importCount = chosen.size();
+        importNext();
+    });
+}
+
+void AccountsPane::importNext() noexcept
+{
+    if (m_imports.empty())
+        return;
+
+    const SVAccount account { m_imports.front() };
+    m_imports.erase(m_imports.begin());
+    const bool mail { account.type == SVAccount::Type::Mail };
+    const size_t left { m_imports.size() };
+
+    auto dialog { std::make_unique<MDialog>("Sign In to “" + account.description + "”",
+        (m_importCount > 1 ? "Account " + std::to_string(m_importCount - left) + " of " + std::to_string(m_importCount) + ". " : "") +
+        "Check that these are its servers: the password is sent to them, and kept in the keyring.") };
+    dialog->setIcon(IconOf(account), ColorOf(account));
+    dialog->layout().setWidth(DialogWidth);
+
+    MDialog &d { *dialog };
+    auto s { std::make_unique<SignIn>() };
+    auto &details { d.own(std::make_unique<AKFormSection>("", &d.content)) };
+
+    std::vector<std::pair<std::string, std::string>> values { { "User Name", account.username } };
+
+    if (mail)
+    {
+        if (account.email != account.username)
+            values.insert(values.begin(), { "Email Address", account.email });
+
+        values.emplace_back("Incoming Server", account.mail.incoming.address());
+        values.emplace_back("Outgoing Server", account.mail.outgoing.address());
+    }
+    else
+        values.emplace_back("Server", account.server.starts_with("http://") ? account.server.substr(0, account.server.find('/', 7)) : Host(account.server));
+
+    for (const auto &[label, value] : values)
+    {
+        auto &row { d.own(std::make_unique<AKFormRow>(label, &details.card)) };
+        auto &text { d.own(std::make_unique<AKText>(value, &row.trailing)) };
+        text.setFontSize(13.f);
+        text.setTextColor(AKTheme::SecondaryLabel);
+    }
+
+    details.updateSeparators();
+
+    if (!mail && account.server.starts_with("http://") && !SVMailServer{ Host(account.server), 0, {}, {} }.local())
+    {
+        auto &warning { d.own(std::make_unique<AKText>("This server’s connection isn’t encrypted: others in the network could read the password.", &d.content)) };
+        warning.setFontSize(11.f);
+        warning.setWraps(true);
+        warning.setTextColor(AKTheme::SystemRed);
+    }
+
+    s->password = &d.own(std::make_unique<AKTextInput>("Password", &d.content));
+    s->password->setPasswordMode(true);
+    s->password->setShowsVisibilityToggle(true);
+    addStatus(d, *s);
+
+    d.addButton("Cancel", MDialog::Role::Cancel, [this]{
+        m_imports.clear();
+        m_signIn.reset();
+        m_signInSerial++;
+        return true;
+    });
+
+    if (left)
+        d.addButton("Skip", MDialog::Role::Normal, [this]{
+            m_signIn.reset();
+            m_signInSerial++;
+            CZTimer::OneShot(0, [this](CZTimer*){ importNext(); });
+            return true;
+        });
+
+    s->signIn = &d.addButton("Sign In", MDialog::Role::Default, [this, &d, account, mail]{
+        SignIn *s { m_signIn.get() };
+
+        if (!s || s->busy || s->password->text().empty())
+            return false;
+
+        const std::string password { s->password->text() };
+        showStatus(true, "Signing in…", false);
+
+        if (mail)
+        {
+            accounts->checkMail(account.mail, password, [this, &d, serial = m_signInSerial, account, password](const SVMailDiscovery &found){
+                if (serial != m_signInSerial || !m_signIn)
+                    return;
+
+                if (!found.ok())
+                    return showStatus(false, (found.outgoingFailed ? "Mail can be received, but not sent. " : "") + found.error.message, true);
+
+                SVAccount added { account };
+
+                if (added.fullName.empty())
+                    added.fullName = AKAvatar::UserRealName();
+
+                saveAccount(d, added, password);
+            });
+            return false;
+        }
+
+        accounts->discoverCalDAV(account.server, account.username, password, [this, &d, serial = m_signInSerial, account, password](const SVCalDAVDiscovery &found){
+            if (serial != m_signInSerial || !m_signIn)
+                return;
+
+            if (!found.ok())
+                return showStatus(false, found.message, true);
+
+            SVAccount added { account };
+            added.server = found.server;
+            added.principal = found.principal;
+            added.calendarHome = found.calendarHome;
+            added.addressBookHome = found.addressBookHome;
+
+            // Used for the same as in the file, if the server has it
+            if (std::none_of(found.calendars.begin(), found.calendars.end(), [](const SVCalDAVCalendar &c){ return c.todos; }))
+                added.services &= ~UInt32(SVAccount::Reminders);
+
+            if (found.addressBookHome.empty())
+                added.services &= ~UInt32(SVAccount::Contacts);
+
+            saveAccount(d, added, password);
+        });
+
+        return false;
+    });
+
+    s->password->onTextChanged.subscribe(&d, [this](const std::string &text){
+        if (m_signIn)
+            m_signIn->signIn->setEnabled(!m_signIn->busy && !text.empty());
+    });
+    s->password->onSubmit.subscribe(&d, [&d](const std::string &){ d.accept(); });
+    s->password->onCancel.subscribe(&d, [&d]{ d.reject(); });
+    d.onMappedChanged.subscribe(&d, [this, &d]{
+        if (d.mapped() && m_signIn)
+            m_signIn->password->focus();
+    });
+
+    s->signIn->setEnabled(false);
+    openDialog(std::move(dialog));
+    m_signIn = std::move(s);
+}
+
+MToplevel *AccountsPane::window() const noexcept
+{
+    return scene() ? dynamic_cast<MToplevel*>(scene()->window()) : nullptr;
+}
+
 void AccountsPane::openDialog(std::unique_ptr<MDialog> dialog) noexcept
 {
-    auto *window { scene() ? dynamic_cast<MToplevel*>(scene()->window()) : nullptr };
+    MToplevel *parent { window() };
 
-    if (!window)
+    if (!parent)
         return;
 
     // One at a time (the previous one, if any, goes away, and its sign-in with it)
@@ -709,5 +1007,5 @@ void AccountsPane::openDialog(std::unique_ptr<MDialog> dialog) noexcept
     m_signIn.reset();
     m_signInSerial++;
     m_dialog = std::move(dialog);
-    m_dialog->open(*window);
+    m_dialog->open(*parent);
 }

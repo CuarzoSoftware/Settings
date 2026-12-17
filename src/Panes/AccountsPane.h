@@ -11,6 +11,7 @@
 #include <CZ/AK/Nodes/AKButton.h>
 #include <CZ/AK/Nodes/AKTextInput.h>
 #include <CZ/AK/Nodes/AKActivityIndicator.h>
+#include <CZ/Marco/MFileChooser.h>
 #include <CZ/Marco/Roles/MDialog.h>
 #include <CZ/Marco/Nodes/MPopUpButton.h>
 #include <memory>
@@ -56,6 +57,9 @@ private:
  * They're added with their servers (or an email address to find them from) and password, checked
  * by signing in.
  *
+ * They can be exported to a file and imported from it (see SVAccountProfile), without passwords:
+ * importing asks for them, showing the servers first.
+ *
  * Stored by SVAccounts (shared with the apps).
  */
 class AccountsPane final : public Pane
@@ -71,6 +75,8 @@ public:
     CZ::AKFormSection list { "", this };
     CZ::AKFormRow emptyRow { "No accounts", &list.card };
     CZ::AKContainer buttons { YGFlexDirectionRow, false, this };
+    CZ::AKButton importButton { "Import…", &buttons };
+    CZ::AKButton exportButton { "Export…", &buttons };
     CZ::AKButton addButton { "Add Account…", &buttons };
 
     CZ::AKFormSection apps { "Apps Allowed to Use Your Accounts", this };
@@ -83,10 +89,26 @@ private:
     void addMail() noexcept;
     void confirmDelete(const CZ::SVAccount &account) noexcept;
     void openDialog(std::unique_ptr<CZ::MDialog> dialog) noexcept;
+    CZ::MToplevel *window() const noexcept;
+
+    /// A dialog telling something.
+    void tell(const std::string &title, const std::string &text) noexcept;
+
+    /// A dialog to choose some of @p list. The ones in @p unavailable are shown, but can't be chosen.
+    void chooseAccounts(const std::string &title, const std::string &text, const std::string &accept, const std::vector<CZ::SVAccount> &list,
+                        const std::vector<bool> &unavailable, std::function<void(const std::vector<CZ::SVAccount> &chosen)> done) noexcept;
+    void exportAccounts(const std::vector<CZ::SVAccount> &list) noexcept;
+    void importFile(const std::filesystem::path &path) noexcept;
+
+    /// Asks for the password of the next account being imported (see m_imports), and adds it.
+    void importNext() noexcept;
 
     std::vector<std::unique_ptr<AccountRow>> m_rows;
     std::vector<std::unique_ptr<AppAccessRow>> m_appRows;
     std::unique_ptr<CZ::MDialog> m_dialog;
+    CZ::MFileChooser m_chooser;
+    std::vector<CZ::SVAccount> m_imports; // The ones left to sign in to
+    size_t m_importCount { 0 };
 
     // The controls of the dialog that adds an account (while it's open)
     struct SignIn
