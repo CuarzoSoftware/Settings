@@ -127,7 +127,7 @@ private:
     };
     void addStatus(CZ::MDialog &dialog, SignIn &signIn) noexcept;
     void showStatus(bool busy, const std::string &text, bool error) noexcept;
-    void saveAccount(CZ::MDialog &dialog, const CZ::SVAccount &account, const std::string &password) noexcept;
+    void saveAccount(const CZ::SVAccount &account, const std::string &password) noexcept;
     std::unique_ptr<SignIn> m_signIn;
     CZ::UInt64 m_signInSerial { 0 }; // Results of a dialog that's gone are ignored
 };

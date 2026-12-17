@@ -13,8 +13,7 @@ static constexpr UInt32 ScanIntervalMs { 20000 };
 
 NetworkRow::NetworkRow(WiFiPane &pane, bool known, AKNode *parent) noexcept :
     AKFormRow("", parent),
-    m_pane(pane),
-    m_known(known)
+    m_pane(pane)
 {
     check.setPassive();
     lock.setPassive();

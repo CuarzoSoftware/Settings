@@ -262,11 +262,11 @@ void AccountsPane::showStatus(bool busy, const std::string &text, bool error) no
     s->signIn->setEnabled(!busy);
 }
 
-void AccountsPane::saveAccount(MDialog &d, const SVAccount &account, const std::string &password) noexcept
+void AccountsPane::saveAccount(const SVAccount &account, const std::string &password) noexcept
 {
     showStatus(true, "Saving…", false);
 
-    accounts->add(account, password, [this, &d, serial = m_signInSerial](bool ok, const std::string &error){
+    accounts->add(account, password, [this, serial = m_signInSerial](bool ok, const std::string &error){
         if (serial != m_signInSerial || !m_signIn)
             return;
 
@@ -350,7 +350,7 @@ void AccountsPane::addCalDAV() noexcept
         return true;
     });
 
-    s->signIn = &d.addButton("Sign In", MDialog::Role::Default, [this, valid, &d]{
+    s->signIn = &d.addButton("Sign In", MDialog::Role::Default, [this, valid]{
         SignIn *s { m_signIn.get() };
 
         if (!s || s->busy || !valid())
@@ -365,7 +365,7 @@ void AccountsPane::addCalDAV() noexcept
         showStatus(true, "Signing in…", false);
 
         accounts->discoverCalDAV(address, username, password,
-            [this, &d, serial, manual, address, username, password](const SVCalDAVDiscovery &found){
+            [this, serial, manual, address, username, password](const SVCalDAVDiscovery &found){
             // The dialog was closed meanwhile
             if (serial != m_signInSerial || !m_signIn)
                 return;
@@ -395,7 +395,7 @@ void AccountsPane::addCalDAV() noexcept
 
             account.description = manual ? Host(found.server) : address;
 
-            saveAccount(d, account, password);
+            saveAccount(account, password);
         });
 
         return false;
@@ -496,7 +496,7 @@ void AccountsPane::addMail() noexcept
         return true;
     });
 
-    s->signIn = &d.addButton("Sign In", MDialog::Role::Default, [this, valid, &d]{
+    s->signIn = &d.addButton("Sign In", MDialog::Role::Default, [this, valid]{
         SignIn *s { m_signIn.get() };
 
         if (!s || s->busy || !valid())
@@ -518,7 +518,7 @@ void AccountsPane::addMail() noexcept
 
         showStatus(true, manual && !request.incoming.empty() && !request.outgoing.empty() ? "Signing in…" : "Looking for the servers and signing in…", false);
 
-        accounts->discoverMail(request, [this, &d, serial = m_signInSerial, request, fullName = s->fullName->text()](const SVMailDiscovery &found){
+        accounts->discoverMail(request, [this, serial = m_signInSerial, request, fullName = s->fullName->text()](const SVMailDiscovery &found){
             if (serial != m_signInSerial || !m_signIn)
                 return;
 
@@ -539,7 +539,7 @@ void AccountsPane::addMail() noexcept
             account.mail = found.settings;
             account.services = SVAccount::Mail;
             account.description = request.email;
-            saveAccount(d, account, request.password);
+            saveAccount(account, request.password);
         });
 
         return false;
@@ -918,7 +918,7 @@ void AccountsPane::importNext() noexcept
             return true;
         });
 
-    s->signIn = &d.addButton("Sign In", MDialog::Role::Default, [this, &d, account, mail]{
+    s->signIn = &d.addButton("Sign In", MDialog::Role::Default, [this, account, mail]{
         SignIn *s { m_signIn.get() };
 
         if (!s || s->busy || s->password->text().empty())
@@ -929,7 +929,7 @@ void AccountsPane::importNext() noexcept
 
         if (mail)
         {
-            accounts->checkMail(account.mail, password, [this, &d, serial = m_signInSerial, account, password](const SVMailDiscovery &found){
+            accounts->checkMail(account.mail, password, [this, serial = m_signInSerial, account, password](const SVMailDiscovery &found){
                 if (serial != m_signInSerial || !m_signIn)
                     return;
 
@@ -941,12 +941,12 @@ void AccountsPane::importNext() noexcept
                 if (added.fullName.empty())
                     added.fullName = AKAvatar::UserRealName();
 
-                saveAccount(d, added, password);
+                saveAccount(added, password);
             });
             return false;
         }
 
-        accounts->discoverCalDAV(account.server, account.username, password, [this, &d, serial = m_signInSerial, account, password](const SVCalDAVDiscovery &found){
+        accounts->discoverCalDAV(account.server, account.username, password, [this, serial = m_signInSerial, account, password](const SVCalDAVDiscovery &found){
             if (serial != m_signInSerial || !m_signIn)
                 return;
 
@@ -966,7 +966,7 @@ void AccountsPane::importNext() noexcept
             if (found.addressBookHome.empty())
                 added.services &= ~UInt32(SVAccount::Contacts);
 
-            saveAccount(d, added, password);
+            saveAccount(added, password);
         });
 
         return false;

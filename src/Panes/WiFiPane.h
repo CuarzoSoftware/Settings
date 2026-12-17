@@ -42,7 +42,6 @@ public:
 private:
     void updateIconColors() noexcept;
     WiFiPane &m_pane;
-    bool m_known;
 };
 
 /// Wi-Fi: turning it on and off, the network it's connected to and the ones in range.
