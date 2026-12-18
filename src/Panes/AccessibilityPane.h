@@ -5,7 +5,7 @@
 #include <Backend/Accessibility.h>
 #include <CZ/AK/Nodes/AKFormSection.h>
 #include <CZ/AK/Nodes/AKFormRow.h>
-#include <CZ/AK/Nodes/AKCheckBox.h>
+#include <CZ/AK/Nodes/AKSwitch.h>
 #include <CZ/Marco/Nodes/MPopUpButton.h>
 
 /**
@@ -21,11 +21,11 @@ public:
 
     CZ::AKFormSection display { "Display", this };
     CZ::AKFormRow reduceTransparencyRow { "Reduce transparency", &display.card };
-    CZ::AKCheckBox reduceTransparency { "", false, &reduceTransparencyRow.trailing };
+    CZ::AKSwitch reduceTransparency { false, &reduceTransparencyRow.trailing };
 
     CZ::AKFormSection zoom { "Zoom", this };
     CZ::AKFormRow scrollZoomRow { "Use scroll gesture with modifier keys to zoom", &zoom.card };
-    CZ::AKCheckBox scrollZoom { "", false, &scrollZoomRow.trailing };
+    CZ::AKSwitch scrollZoom { false, &scrollZoomRow.trailing };
     CZ::AKFormRow modifierRow { "Modifier key for scroll gesture", &zoom.card };
     CZ::MPopUpButton modifier { { "Control", "Alt", "Super" }, &modifierRow.trailing };
 

@@ -36,8 +36,8 @@ void AccessibilityPane::paneShown() noexcept
 void AccessibilityPane::load() noexcept
 {
     m_settings = AccessibilitySettings::Load();
-    reduceTransparency.setChecked(m_settings.reduceTransparency);
-    scrollZoom.setChecked(m_settings.scrollZoom);
+    reduceTransparency.setOn(m_settings.reduceTransparency, false);
+    scrollZoom.setOn(m_settings.scrollZoom, false);
     modifier.setSelectedIndex(size_t(m_settings.zoomModifier));
     modifier.setEnabled(m_settings.scrollZoom);
 }

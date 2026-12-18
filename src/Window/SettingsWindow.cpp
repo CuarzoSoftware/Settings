@@ -8,6 +8,7 @@
 #include <Panes/AccessibilityPane.h>
 #include <Panes/LockScreenPane.h>
 #include <Panes/AccountsPane.h>
+#include <Panes/WallpaperPane.h>
 #include <Panes/PlaceholderPane.h>
 #include <CZ/AK/AKTheme.h>
 #include <CZ/Core/CZTimer.h>
@@ -93,6 +94,8 @@ Pane *SettingsWindow::pane(const std::string &id) noexcept
         pane = std::make_unique<LockScreenPane>();
     else if (id == "accounts")
         pane = std::make_unique<AccountsPane>();
+    else if (id == "wallpaper")
+        pane = std::make_unique<WallpaperPane>();
     else if (AKSidebarItem *item { sidebar.list.item(id) })
         pane = std::make_unique<PlaceholderPane>(id, item->label.text(), item->tile.icon.icon(), item->tileColor());
     else
