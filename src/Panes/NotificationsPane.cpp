@@ -25,6 +25,15 @@ NotificationsPane::NotificationsPane() noexcept : Pane("notifications", "Notific
     m_xdgkit = XDGKit::Make();
     m_ab = ABCore::GetOrMake();
 
+    // Do Not Disturb: Gazette's, kept in step with its notification center
+    m_notifications = SVNotificationsClient::GetOrMake();
+    m_notifications->onChanged.subscribe(this, [this]{ updateDnd(); });
+    dndSwitch.onToggled.subscribe(this, [this](bool on){
+        if (m_notifications->available() && m_notifications->doNotDisturb() != on)
+            m_notifications->setDoNotDisturb(on);
+    });
+    updateDnd();
+
     note.setFontSize(11.f);
     note.setWraps(true);
     note.layout().setMargin(YGEdgeHorizontal, 10.f);
@@ -46,6 +55,7 @@ void NotificationsPane::colorSchemeEvent(const CZColorSchemeEvent &e)
 {
     Pane::colorSchemeEvent(e);
     note.setTextColor(AKTheme::SecondaryLabel);
+    dnd.subtitle.setTextColor(AKTheme::SecondaryLabel);
 
     for (auto &row : m_rows)
         row->row.subtitle.setTextColor(AKTheme::SecondaryLabel);
@@ -117,4 +127,19 @@ void NotificationsPane::update(Row &row) noexcept
 {
     row.row.setSubtitle(row.allowed.on() ? "Banners" : "Off");
     row.row.subtitle.setTextColor(AKTheme::SecondaryLabel);
+}
+
+void NotificationsPane::updateDnd() noexcept
+{
+    const bool available { m_notifications->available() };
+    const bool on { available && m_notifications->doNotDisturb() };
+
+    if (dndSwitch.on() != on)
+        dndSwitch.setOn(on);
+
+    dndSwitch.setEnabled(available);
+    dnd.setSubtitle(!available ? "The notifications daemon (Gazette) isn't running" :
+                    on ? "Notifications go to the notification center, without banners" :
+                         "Notifications show banners");
+    dnd.subtitle.setTextColor(AKTheme::SecondaryLabel);
 }

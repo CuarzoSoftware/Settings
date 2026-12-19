@@ -11,9 +11,14 @@
 #include <Panes/WallpaperPane.h>
 #include <Panes/AppearancePane.h>
 #include <Panes/NotificationsPane.h>
+#include <Panes/UserPane.h>
 #include <Panes/PlaceholderPane.h>
 #include <CZ/AK/AKTheme.h>
 #include <CZ/Core/CZTimer.h>
+#include <CZ/Core/CZKeymap.h>
+#include <CZ/Core/Events/CZKeyboardKeyEvent.h>
+#include <CZ/AK/Nodes/AKCoreTextEditor.h>
+#include <linux/input-event-codes.h>
 #include <cstdio>
 
 using namespace CZ;
@@ -32,6 +37,9 @@ SettingsWindow::SettingsWindow() noexcept
         if (item)
             present(item->id);
     });
+
+    // The user at the top of the sidebar: their account
+    sidebar.user.onClick.subscribe(this, [this](const auto &){ show("user"); });
 
     paneArea.back.onClick.subscribe(this, [this](const auto &){ goBack(); });
     paneArea.forward.onClick.subscribe(this, [this](const auto &){ goForward(); });
@@ -102,6 +110,12 @@ Pane *SettingsWindow::pane(const std::string &id) noexcept
         pane = std::make_unique<AppearancePane>();
     else if (id == "wallpaper")
         pane = std::make_unique<WallpaperPane>();
+    else if (id == "user")
+    {
+        auto user { std::make_unique<UserPane>() };
+        user->onChanged.subscribe(this, [this]{ sidebar.user.refresh(); });
+        pane = std::move(user);
+    }
     else if (AKSidebarItem *item { sidebar.list.item(id) })
         pane = std::make_unique<PlaceholderPane>(id, item->label.text(), item->tile.icon.icon(), item->tileColor());
     else
@@ -112,6 +126,14 @@ Pane *SettingsWindow::pane(const std::string &id) noexcept
 
 void SettingsWindow::show(const std::string &id) noexcept
 {
+    // Not a section: no section stays selected
+    if (id == "user")
+    {
+        sidebar.list.setSelectedItem(nullptr);
+        present(id);
+        return;
+    }
+
     // Selecting it presents it (see the constructor)
     if (AKSidebarItem *item { sidebar.list.item(id) })
     {
@@ -142,6 +164,7 @@ void SettingsWindow::present(const std::string &id) noexcept
     }
 
     m_current = next;
+    sidebar.user.setSelected(id == "user");
     m_current->setParent(&paneArea.scroll);
     paneArea.scroll.setOffset(0.f, 0.f);
     paneArea.title.setText(m_current->title);
@@ -181,4 +204,13 @@ void SettingsWindow::updateNavigation() noexcept
 {
     paneArea.back.setEnabled(!m_backStack.empty());
     paneArea.forward.setEnabled(!m_forwardStack.empty());
+}
+
+void SettingsWindow::keyboardKeyEvent(const CZKeyboardKeyEvent &e)
+{
+    MToplevel::keyboardKeyEvent(e);
+
+    // Tab, Shift+Tab: the pane's next or previous field
+    if (e.isPressed && e.code == KEY_TAB && !CZKeymap::CtrlHeld() && !CZKeymap::AltHeld())
+        AKCoreTextEditor::FocusNext(&paneArea, CZKeymap::ShiftHeld());
 }

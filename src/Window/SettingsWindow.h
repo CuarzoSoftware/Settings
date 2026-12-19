@@ -58,6 +58,9 @@ public:
         CZ::AKEdgeShadow toolbarShadow { CZ::CZEdgeBottom, this };
     } paneArea { this };
 
+protected:
+    void keyboardKeyEvent(const CZ::CZKeyboardKeyEvent &e) override;
+
 private:
     Pane *pane(const std::string &id) noexcept;
     void present(const std::string &id) noexcept;

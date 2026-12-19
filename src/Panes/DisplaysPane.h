@@ -10,6 +10,7 @@
 #include <CZ/AK/Nodes/AKText.h>
 #include <CZ/Marco/Nodes/MPopUpButton.h>
 #include <Panes/GraphicsSection.h>
+#include <Backend/DisplaySettings.h>
 #include <CZ/Marco/Roles/MDialog.h>
 #include <CZ/Marco/Extensions/MOutputManager.h>
 #include <CZ/Core/CZTimer.h>
@@ -65,7 +66,8 @@ private:
 /**
  * @brief Displays: how they're arranged, and the selected one's resolution, scale and rotation.
  *
- * Changes are kept pending until Apply. Then a dialog asks to keep them, and they're reverted
+ * Changes are kept pending until Apply, but for Oversampling (shown with fractional scales), saved
+ * to DisplaySettings and applied by Crystals right away. Then a dialog asks to keep them, and they're reverted
  * unless confirmed within ConfirmSeconds.
  *
  * The enabled displays are always arranged in a row, from (0, 0), each one starting right where
@@ -98,6 +100,8 @@ public:
     CZ::MPopUpButton resolution { {}, &resolutionRow.trailing };
     CZ::AKFormRow scaleRow { "Scale", &settings.card };
     CZ::MPopUpButton scale { {}, &scaleRow.trailing };
+    CZ::AKFormRow oversamplingRow { "Oversampling", &settings.card }; // Fractional scales only
+    CZ::AKSwitch oversampling { true, &oversamplingRow.trailing };
     CZ::AKFormRow rotationRow { "Rotation", &settings.card };
     CZ::MPopUpButton rotation { {}, &rotationRow.trailing };
 

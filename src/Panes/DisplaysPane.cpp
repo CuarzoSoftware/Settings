@@ -228,6 +228,19 @@ DisplaysPane::DisplaysPane() noexcept :
     buttons.layout().setMargin(YGEdgeTop, -10.f);
     buttons.layout().setGap(YGGutterColumn, 8.f);
 
+    // Fractional scales: rendered at the next integer scale and scaled down (no aliasing artifacts), or not
+    oversamplingRow.setSubtitle("Renders at a higher resolution and scales it down, removing aliasing artifacts, but uses more power.");
+    oversampling.onToggled.subscribe(this, [this](bool on){
+        if (!m_selected)
+            return;
+
+        DisplaySettings displays { DisplaySettings::Load() };
+        displays.setOversampling(*m_selected, on);
+
+        if (!displays.save())
+            showError("The display settings couldn't be saved.", DisplaySettings::FilePath().string());
+    });
+
     // Firmament runs gammastep for it
     nightShift.setStyle(AKButton::Style::Secondary);
     nightShift.setVisible(InPath("gammastep"));
@@ -579,7 +592,12 @@ void DisplaysPane::updateControls() noexcept
     enabled.setEnabled(!config.enabled || m_order.size() > 1); // The last one stays on
     resolutionRow.setVisible(config.enabled);
     scaleRow.setVisible(config.enabled);
+    oversamplingRow.setVisible(config.enabled && std::fmod(config.scale, 1.0) != 0.0);
     rotationRow.setVisible(config.enabled);
+
+    if (const bool on { DisplaySettings::Load().oversamplingEnabled(*m_selected) }; oversampling.on() != on)
+        oversampling.setOn(on, false);
+
     settings.updateSeparators();
     settings.setTitle(m_selected->props().make.empty() ? m_selected->props().name :
                       m_selected->props().make + " " + m_selected->props().model);

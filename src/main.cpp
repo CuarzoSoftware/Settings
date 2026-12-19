@@ -16,7 +16,7 @@ int main(int argc, char *argv[])
     if (argc > 1 && std::strcmp(argv[1], "--account-access") == 0)
         return RunAccessPrompt(argc > 2 ? argv[2] : "");
 
-    // E.g. `cz-settings displays`: opens that section (unknown ones are ignored)
+    // E.g. `cz-settings displays`: opens that section, `cz-settings user` the account (unknown ones are ignored)
     MAppRequest request;
 
     if (argc > 1)
