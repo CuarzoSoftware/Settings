@@ -9,7 +9,7 @@
   </a>
 </p>
 
-> This project is part of the [Cuarzo Framework](https://github.com/CuarzoSoftware/Cuarzo). Follow the instructions there to build and install it.
+> This project is part of the [Cuarzo Framework](https://cuarzosoftware.github.io/CuarzoSoftware/). Follow the instructions there to build and install it.
 
 System Settings for Cuarzo OS (`cz-settings`), built on Marco and Kay, like macOS's System
 Settings: a window with a sidebar (search field, the user's picture and name, and the sections of
