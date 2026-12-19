@@ -1,5 +1,4 @@
-#include <Backend/Wallpapers.h>
-#include <CZ/AK/AKDesktopBackground.h>
+#include <Shared/Wallpapers.h>
 #include <CZ/XDG/XDGINI.h>
 #include <algorithm>
 #include <cctype>
@@ -20,6 +19,30 @@ static bool IsPicture(const fs::path &path) noexcept
     std::string ext { path.extension().string() };
     std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c){ return char(std::tolower(c)); });
     return ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".webp";
+}
+
+// "Name_day" and "Name_night" (or _light and _dark): the same as CZ::AKDesktopBackground::SplitName(),
+// without Kay (the schedule task uses this too)
+enum class Version { Still, Day, Night };
+
+static std::pair<std::string, Version> SplitName(const fs::path &path) noexcept
+{
+    const std::string stem { path.stem().string() };
+    std::string lower { stem };
+    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c){ return char(std::tolower(c)); });
+
+    static const std::pair<const char *, Version> suffixes[] {
+        { "_day", Version::Day }, { "_night", Version::Night }, { "_light", Version::Day }, { "_dark", Version::Night } };
+
+    for (const auto &[suffix, version] : suffixes)
+    {
+        const std::string_view s { suffix };
+
+        if (lower.size() > s.size() && lower.ends_with(s))
+            return { stem.substr(0, stem.size() - s.size()), version };
+    }
+
+    return { stem, Version::Still };
 }
 
 static bool Less(const Wallpaper &a, const Wallpaper &b) noexcept
@@ -77,13 +100,13 @@ std::vector<Wallpaper> Wallpapers::Scan(const fs::path &dir, int depth) noexcept
 
     for (const auto &file : files)
     {
-        const auto [base, version] { AKDesktopBackground::SplitName(file) };
+        const auto [base, version] { SplitName(file) };
         auto &v { byBase[{ file.parent_path(), base }] };
 
         switch (version)
         {
-        case AKDesktopBackground::Version::Day:   v.day = file; break;
-        case AKDesktopBackground::Version::Night: v.night = file; break;
+        case Version::Day:   v.day = file; break;
+        case Version::Night: v.night = file; break;
         default:                                  v.stills.push_back(file); break;
         }
     }
@@ -112,13 +135,13 @@ std::vector<Wallpaper> Wallpapers::Scan(const fs::path &dir, int depth) noexcept
     return out;
 }
 
-std::vector<Wallpaper> Wallpapers::System() noexcept
+std::vector<Wallpaper> Wallpapers::System(const std::vector<fs::path> &dirs) noexcept
 {
     std::vector<Wallpaper> out;
     std::set<std::string> seen;
 
     // backgrounds/ has a folder per desktop or distro (e.g. gnome/, fedora-workstation/)
-    for (const auto &dir : AKDesktopBackground::WallpaperDirs())
+    for (const auto &dir : dirs)
         for (auto &w : Scan(dir, 2))
             if (seen.insert(w.day.filename().string()).second)
                 out.push_back(std::move(w));

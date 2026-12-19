@@ -10,7 +10,7 @@
  *        (see CZ::AKDesktopBackground::WallpaperDirs()) and of the folders the user added.
  *
  * Two pictures with the same base name and the suffixes `_day` and `_night` (or `_light` and
- * `_dark`) are one wallpaper, shown by night in dark mode (see CZ::AKDesktopBackground::SplitName()).
+ * `_dark`) are one wallpaper, shown by night in dark mode (as CZ::AKDesktopBackground::SplitName() tells).
  */
 struct Wallpaper
 {
@@ -27,8 +27,8 @@ namespace Wallpapers
     /// The wallpapers in @p dir, sorted by name (in its subfolders too, down to @p depth levels).
     std::vector<Wallpaper> Scan(const std::filesystem::path &dir, int depth = 0) noexcept;
 
-    /// Those of every wallpaper folder (the first one with a file name wins), sorted by name.
-    std::vector<Wallpaper> System() noexcept;
+    /// Those of the wallpaper folders @p dirs (CZ::AKDesktopBackground::WallpaperDirs(): the first one with a file name wins), sorted by name.
+    std::vector<Wallpaper> System(const std::vector<std::filesystem::path> &dirs) noexcept;
 
     /// A file name made readable: "sunset-beach" is "Sunset beach".
     std::string DisplayName(const std::string &base) noexcept;

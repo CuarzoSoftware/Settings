@@ -7,6 +7,9 @@
 #include <algorithm>
 
 using namespace CZ;
+
+// The header's rows (a label and a pop-up button): as tall as the buttons, so both columns line up
+static constexpr SkScalar RowHeight { 24.f }, RowGap { 8.f };
 namespace fs = std::filesystem;
 using Fit = AKPicture::Fit;
 using Appearance = AKDesktopBackground::Appearance;
@@ -118,14 +121,33 @@ WallpaperPane::WallpaperPane() noexcept : Pane("wallpaper", "Wallpaper")
     headerRow.layout().setPadding(YGEdgeAll, 12.f);
     headerRow.layout().setGap(YGGutterColumn, 16.f);
     headerRow.layout().setAlignItems(YGAlignCenter);
+
+    // As tall as the rows beside it (the same margin left, above and below), in the screen's proportions
+    preview.layout().setWidthAuto();
+    preview.layout().setHeightAuto();
+    preview.layout().setAlignSelf(YGAlignStretch);
+    preview.layout().setAspectRatio(PreviewSize.width() / PreviewSize.height());
+    preview.layout().setMinHeight(100.f);
     headerTexts.layout().setGap(YGGutterRow, 10.f);
     headerTexts.layout().setFlexShrink(1.f);
 
     name.setFontSize(13.f);
     name.setFontStyle(SkFontStyle(SkFontStyle::kSemiBold_Weight, SkFontStyle::kNormal_Width, SkFontStyle::kUpright_Slant));
 
-    controls.layout().setGap(YGGutterColumn, 8.f);
-    controls.layout().setAlignItems(YGAlignCenter);
+    controls.layout().setGap(YGGutterColumn, 12.f);
+    labels.layout().setGap(YGGutterRow, RowGap);
+    values.layout().setGap(YGGutterRow, RowGap);
+
+    for (AKText *label : { &appearanceLabel, &fitLabel, &colorLabel, &changeLabel })
+        label->setFontSize(13.f);
+
+    for (AKContainer *row : { &appearanceLabelRow, &fitLabelRow, &colorLabelRow, &changeLabelRow,
+                              &appearanceRow, &fitRow, &colorRow, &changeRow })
+    {
+        row->layout().setHeight(RowHeight);
+        row->layout().setAlignItems(YGAlignCenter);
+        row->layout().setGap(YGGutterColumn, 10.f);
+    }
     colorWell.setShowsAlpha(false);
 
     appearance.onSelected.subscribe(this, [this](size_t i){
@@ -142,6 +164,27 @@ WallpaperPane::WallpaperPane() noexcept : Pane("wallpaper", "Wallpaper")
     colorWell.onColorChanged.subscribe(this, [this](const SkColor4f &color){
         m_bg.color = color.makeOpaque().toSkColor();
         save();
+    });
+
+    // Another picture of the same folder now and then (Settings' schedule task changes it)
+
+    changeEvery.onSelected.subscribe(this, [this](size_t i){
+        static constexpr int Seconds[] { 0, Schedule::Settings::ChangeAtLogin, 5 * 60, 15 * 60, 30 * 60, 60 * 60, 24 * 60 * 60 };
+        m_schedule = Schedule::Settings::Load();
+        m_schedule.changeEvery = Seconds[std::min(i, std::size(Seconds) - 1)];
+        m_schedule.save();
+
+        // The task reads the picture from desk.conf: the default one has no key there until saved
+        if (m_schedule.changeEvery != 0)
+            m_bg.save();
+
+        refresh();
+    });
+
+    randomOrder.onToggled.subscribe(this, [this](bool on){
+        m_schedule = Schedule::Settings::Load();
+        m_schedule.randomOrder = on;
+        m_schedule.save();
     });
 
     sections.layout().setGap(YGGutterRow, 22.f);
@@ -189,8 +232,9 @@ MToplevel *WallpaperPane::window() const noexcept
 void WallpaperPane::load() noexcept
 {
     m_bg = AKDesktopBackground::Load();
+    m_schedule = Schedule::Settings::Load();
 
-    auto system { Wallpapers::System() };
+    auto system { Wallpapers::System(AKDesktopBackground::WallpaperDirs()) };
     auto folders { Wallpapers::Folders() };
     std::vector<std::vector<Wallpaper>> folderWallpapers;
 
@@ -292,6 +336,13 @@ std::string WallpaperPane::currentName() const noexcept
     return Wallpapers::DisplayName(AKDesktopBackground::SplitName(m_bg.dayPicture).first);
 }
 
+// A row of the header: its label and what it's for
+static void show(AKContainer &label, AKContainer &row, bool visible) noexcept
+{
+    label.setVisible(visible);
+    row.setVisible(visible);
+}
+
 void WallpaperPane::refresh() noexcept
 {
     const fs::path shown { m_bg.usePicture ? AKDesktopBackground::PictureFor(m_bg.dayPicture, m_bg.nightPicture, m_bg.appearance, colorScheme()) : fs::path() };
@@ -299,14 +350,30 @@ void WallpaperPane::refresh() noexcept
     name.setText(currentName());
 
     const bool pair { m_bg.usePicture && !m_bg.nightPicture.empty() };
-    appearance.setVisible(pair);
+    show(appearanceLabelRow, appearanceRow, pair);
     appearance.setSelectedIndex(m_bg.appearance == Appearance::Day ? 1 : m_bg.appearance == Appearance::Night ? 2 : 0);
 
     // Pictures: how they're fitted (and the color around them, when it shows)
-    fit.setVisible(m_bg.usePicture);
+    show(fitLabelRow, fitRow, m_bg.usePicture);
     fit.setSelectedIndex(m_bg.fit == Fit::Contain ? 1 : m_bg.fit == Fit::Fill ? 2 : 0);
-    colorWell.setVisible(!m_bg.usePicture || m_bg.fit == Fit::Contain);
+    show(colorLabelRow, colorRow, !m_bg.usePicture || m_bg.fit == Fit::Contain);
     colorWell.setColor(SkColor4f::FromColor(m_bg.color | 0xFF000000));
+
+    show(changeLabelRow, changeRow, m_bg.usePicture);
+
+    switch (m_schedule.changeEvery)
+    {
+    case 0:                                       changeEvery.setSelectedIndex(0); break;
+    case Schedule::Settings::ChangeAtLogin:       changeEvery.setSelectedIndex(1); break;
+    case 5 * 60:                                  changeEvery.setSelectedIndex(2); break;
+    case 15 * 60:                                 changeEvery.setSelectedIndex(3); break;
+    case 30 * 60:                                 changeEvery.setSelectedIndex(4); break;
+    case 60 * 60:                                 changeEvery.setSelectedIndex(5); break;
+    default:                                      changeEvery.setSelectedIndex(6); break;
+    }
+
+    randomOrder.setChecked(m_schedule.randomOrder);
+    randomOrder.setVisible(m_schedule.changeEvery != 0);
 
     for (auto &section : m_sections)
         for (size_t i = 0; i < section->tiles.size(); i++)

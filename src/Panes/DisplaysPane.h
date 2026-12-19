@@ -102,6 +102,7 @@ public:
     CZ::MPopUpButton rotation { {}, &rotationRow.trailing };
 
     CZ::AKContainer buttons { YGFlexDirectionRow, false, this };
+    CZ::AKButton nightShift { "Night Shift…", &buttons };
     CZ::AKButton apply { "Apply", &buttons };
 
     // GPU, buffering, direct scanout, display API: saved right away, applied when the session starts
@@ -138,6 +139,7 @@ private:
     void revert() noexcept;
     void showError(const std::string &title, const std::string &message) noexcept;
     void openDialog(std::unique_ptr<CZ::MDialog> dialog) noexcept;
+    void openNightShift() noexcept;
 
     CZ::MOutputManager &m_manager;
     std::vector<std::unique_ptr<DisplayBox>> m_boxes;

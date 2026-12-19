@@ -1,4 +1,7 @@
 #include <Panes/DisplaysPane.h>
+#include <Nodes/TimeField.h>
+#include <Shared/Schedule.h>
+#include <CZ/AK/Nodes/AKSlider.h>
 #include <CZ/Marco/MApp.h>
 #include <CZ/Marco/Roles/MToplevel.h>
 #include <CZ/AK/AKScene.h>
@@ -13,8 +16,31 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <unistd.h>
 
 using namespace CZ;
+
+// A program found in PATH
+static bool InPath(const char *program) noexcept
+{
+    const char *path { getenv("PATH") };
+
+    if (!path)
+        return false;
+
+    for (std::string_view rest { path }; !rest.empty(); )
+    {
+        const size_t colon { rest.find(':') };
+        const std::string dir { rest.substr(0, colon) };
+
+        if (!dir.empty() && access((dir + "/" + program).c_str(), X_OK) == 0)
+            return true;
+
+        rest = colon == std::string_view::npos ? std::string_view() : rest.substr(colon + 1);
+    }
+
+    return false;
+}
 
 static const SkFontStyle Bold { SkFontStyle::kBold_Weight, SkFontStyle::kNormal_Width, SkFontStyle::kUpright_Slant };
 
@@ -200,6 +226,12 @@ DisplaysPane::DisplaysPane() noexcept :
 
     buttons.layout().setJustifyContent(YGJustifyFlexEnd);
     buttons.layout().setMargin(YGEdgeTop, -10.f);
+    buttons.layout().setGap(YGGutterColumn, 8.f);
+
+    // Firmament runs gammastep for it
+    nightShift.setStyle(AKButton::Style::Secondary);
+    nightShift.setVisible(InPath("gammastep"));
+    nightShift.onClick.subscribe(this, [this](const CZPointerButtonEvent &){ openNightShift(); });
 
     for (Float64 s = 0.5; s <= 4.0; s += 0.25)
         m_scaleItems.push_back(s);
@@ -743,6 +775,96 @@ void DisplaysPane::openDialog(std::unique_ptr<MDialog> dialog) noexcept
 
     m_dialog = std::move(dialog);
     m_dialog->open(*window);
+}
+
+void DisplaysPane::openNightShift() noexcept
+{
+    auto dialog { std::make_unique<MDialog>("Night Shift",
+        "Night Shift shifts the colors of your display to the warmer end of the spectrum after dark. "
+        "This may help you get a better night's sleep.") };
+    dialog->setIcon("bedtime", AKTheme::SystemOrange);
+    dialog->layout().setWidth(460.f);
+
+    MDialog &d { *dialog };
+    auto settings { std::make_shared<Schedule::Settings>(Schedule::Settings::Load()) };
+
+    auto &section { d.own(std::make_unique<AKFormSection>("", &d.content)) };
+    auto &scheduleRow { d.own(std::make_unique<AKFormRow>("Schedule", &section.card)) };
+    auto &schedule { d.own(std::make_unique<MPopUpButton>(std::vector<std::string>{ "Off", "Custom", "Sunset to Sunrise" }, &scheduleRow.trailing)) };
+
+    auto &timesRow { d.own(std::make_unique<AKFormRow>("From", &section.card)) };
+    timesRow.trailing.layout().setGap(YGGutterColumn, 6.f);
+    timesRow.trailing.layout().setAlignItems(YGAlignCenter);
+    auto &from { d.own(std::make_unique<TimeField>(&timesRow.trailing)) };
+    d.own(std::make_unique<AKText>("to", &timesRow.trailing));
+    auto &to { d.own(std::make_unique<TimeField>(&timesRow.trailing)) };
+
+    auto &manualRow { d.own(std::make_unique<AKFormRow>("Manual", &section.card)) };
+    auto &manual { d.own(std::make_unique<AKSwitch>(Schedule::NightLightOn(), &manualRow.trailing)) };
+
+    auto &temperatureRow { d.own(std::make_unique<AKFormRow>("Color Temperature", &section.card)) };
+    temperatureRow.trailing.layout().setGap(YGGutterColumn, 8.f);
+    temperatureRow.trailing.layout().setAlignItems(YGAlignCenter);
+    auto &lessWarm { d.own(std::make_unique<AKText>("Less Warm", &temperatureRow.trailing)) };
+    auto &slider { d.own(std::make_unique<AKSlider>(&temperatureRow.trailing)) };
+    auto &moreWarm { d.own(std::make_unique<AKText>("More Warm", &temperatureRow.trailing)) };
+    slider.layout().setWidth(140.f);
+
+    for (AKText *text : { &lessWarm, &moreWarm })
+    {
+        text->setFontSize(11.f);
+        text->setTextColor(AKTheme::SecondaryLabel);
+    }
+
+    // Left: the least warm
+    constexpr int Least { Schedule::Settings::LeastWarmTemperature }, Warmest { Schedule::Settings::WarmestTemperature };
+    slider.setValue(SkScalar(Least - settings->temperature) / SkScalar(Least - Warmest));
+
+    const auto kindIndex = [](Schedule::Kind kind) { return kind == Schedule::Kind::Custom ? 1 : kind == Schedule::Kind::Sunset ? 2 : 0; };
+    schedule.setSelectedIndex(kindIndex(settings->nightShift));
+    from.setMinute(settings->nightFrom);
+    to.setMinute(settings->nightTo);
+
+    // What the switch does depends on the schedule, as on macOS
+    const auto update = [settings, &timesRow, &manualRow]{
+        timesRow.setVisible(settings->nightShift == Schedule::Kind::Custom);
+        manualRow.setSubtitle(settings->nightShift == Schedule::Kind::Off ? "Turn on until tomorrow" :
+                              Schedule::NightLightOn() ? "Turn off until " + std::string(settings->nightShift == Schedule::Kind::Sunset ? "sunset" : Schedule::Format(settings->nightFrom)) :
+                                                         "Turn on until " + std::string(settings->nightShift == Schedule::Kind::Sunset ? "sunrise" : Schedule::Format(settings->nightTo)));
+    };
+
+    schedule.onSelected.subscribe(&d, [settings, update](size_t i){
+        settings->nightShift = i == 1 ? Schedule::Kind::Custom : i == 2 ? Schedule::Kind::Sunset : Schedule::Kind::Off;
+        settings->save();
+        update();
+    });
+
+    from.onValueChanged.subscribe(&d, [settings, update, &from](double){
+        settings->nightFrom = from.minute();
+        settings->save();
+        update();
+    });
+
+    to.onValueChanged.subscribe(&d, [settings, update, &to](double){
+        settings->nightTo = to.minute();
+        settings->save();
+        update();
+    });
+
+    manual.onToggled.subscribe(&d, [update](bool on){
+        Schedule::SetNightLight(on);
+        update();
+    });
+
+    // Once let go: Firmament starts gammastep again at the new one
+    slider.onReleased.subscribe(&d, [settings, &slider](SkScalar){
+        settings->temperature = int(std::lround(Least - slider.value() * (Least - Warmest)));
+        settings->save();
+    });
+
+    update();
+    d.addButton("Done", MDialog::Role::Default);
+    openDialog(std::move(dialog));
 }
 
 void DisplaysPane::updateColors() noexcept

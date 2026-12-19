@@ -3,7 +3,7 @@
 
 #include <Panes/Pane.h>
 #include <Backend/ThumbnailLoader.h>
-#include <Backend/Wallpapers.h>
+#include <Shared/Wallpapers.h>
 #include <Nodes/WallpaperTile.h>
 #include <CZ/AK/AKDesktopBackground.h>
 #include <CZ/AK/Nodes/AKFormSection.h>
@@ -11,6 +11,8 @@
 #include <CZ/AK/Nodes/AKText.h>
 #include <CZ/Marco/MFileChooser.h>
 #include <CZ/Marco/Nodes/MPopUpButton.h>
+#include <CZ/AK/Nodes/AKCheckBox.h>
+#include <Shared/Schedule.h>
 #include <CZ/Marco/Nodes/MColorWell.h>
 #include <memory>
 #include <vector>
@@ -39,7 +41,7 @@ public:
     WallpaperPane() noexcept;
     ~WallpaperPane() noexcept;
 
-    static constexpr SkSize PreviewSize { 160.f, 100.f };
+    static constexpr SkSize PreviewSize { 240.f, 150.f }; // At most (decoded for it): as tall as the header's rows
     static constexpr SkSize TileSize { 92.f, 58.f };
     static constexpr SkScalar TileGap { 6.f };
 
@@ -48,10 +50,33 @@ public:
     WallpaperTile preview { m_loader, PreviewSize, false, &headerRow };
     CZ::AKContainer headerTexts { YGFlexDirectionColumn, false, &headerRow };
     CZ::AKText name { "", &headerTexts };
+
+    // Two columns: the labels, and what they're for (all at the same x, past the widest label).
+    // The rows of both have the same height, so they line up.
     CZ::AKContainer controls { YGFlexDirectionRow, false, &headerTexts };
-    CZ::MPopUpButton appearance { { "Automatic", "Light (Still)", "Dark (Still)" }, &controls };
-    CZ::MPopUpButton fit { { "Fill Screen", "Fit to Screen", "Stretch to Fill Screen" }, &controls };
-    CZ::MColorWell colorWell { SkColors::kBlack, &controls };
+    CZ::AKContainer labels { YGFlexDirectionColumn, false, &controls };
+    CZ::AKContainer values { YGFlexDirectionColumn, false, &controls };
+
+    CZ::AKContainer appearanceLabelRow { YGFlexDirectionRow, false, &labels };
+    CZ::AKText appearanceLabel { "Appearance:", &appearanceLabelRow };
+    CZ::AKContainer appearanceRow { YGFlexDirectionRow, false, &values };
+    CZ::MPopUpButton appearance { { "Automatic", "Light (Still)", "Dark (Still)" }, &appearanceRow };
+
+    CZ::AKContainer fitLabelRow { YGFlexDirectionRow, false, &labels };
+    CZ::AKText fitLabel { "Display Mode:", &fitLabelRow };
+    CZ::AKContainer fitRow { YGFlexDirectionRow, false, &values };
+    CZ::MPopUpButton fit { { "Fill Screen", "Fit to Screen", "Stretch to Fill Screen" }, &fitRow };
+
+    CZ::AKContainer colorLabelRow { YGFlexDirectionRow, false, &labels };
+    CZ::AKText colorLabel { "Color:", &colorLabelRow };
+    CZ::AKContainer colorRow { YGFlexDirectionRow, false, &values };
+    CZ::MColorWell colorWell { SkColors::kBlack, &colorRow };
+
+    CZ::AKContainer changeLabelRow { YGFlexDirectionRow, false, &labels };
+    CZ::AKText changeLabel { "Change Picture:", &changeLabelRow };
+    CZ::AKContainer changeRow { YGFlexDirectionRow, false, &values };
+    CZ::MPopUpButton changeEvery { { "Never", "When Logging In", "Every 5 Minutes", "Every 15 Minutes", "Every 30 Minutes", "Every Hour", "Every Day" }, &changeRow };
+    CZ::AKCheckBox randomOrder { "Random order", true, &changeRow };
 
     CZ::AKContainer sections { YGFlexDirectionColumn, false, this };
 
@@ -97,6 +122,7 @@ private:
     void load() noexcept;
     void rebuild() noexcept;
     void refresh() noexcept;
+    Schedule::Settings m_schedule;
     void save() noexcept;
     void choose(const Item &item) noexcept;
     void removeFolder(const std::filesystem::path &folder) noexcept;
