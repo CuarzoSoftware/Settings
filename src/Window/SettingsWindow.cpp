@@ -10,6 +10,7 @@
 #include <Panes/AccountsPane.h>
 #include <Panes/WallpaperPane.h>
 #include <Panes/AppearancePane.h>
+#include <Panes/NotificationsPane.h>
 #include <Panes/PlaceholderPane.h>
 #include <CZ/AK/AKTheme.h>
 #include <CZ/Core/CZTimer.h>
@@ -95,6 +96,8 @@ Pane *SettingsWindow::pane(const std::string &id) noexcept
         pane = std::make_unique<LockScreenPane>();
     else if (id == "accounts")
         pane = std::make_unique<AccountsPane>();
+    else if (id == "notifications")
+        pane = std::make_unique<NotificationsPane>();
     else if (id == "appearance")
         pane = std::make_unique<AppearancePane>();
     else if (id == "wallpaper")
