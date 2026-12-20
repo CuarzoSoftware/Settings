@@ -91,16 +91,12 @@ void NotificationsPane::load() noexcept
 
         if (m_ab)
         {
-            ABIconKey key;
-            key.size = IconSize;
-            key.themes = { "WhiteSur-light", "WhiteSur", "" };
-            key.appId = item.id;
+            // As the dock shows it (its entry's Icon first), else the icon its notifications name
+            ABIconKey key { ABIconKey::App(item.id, IconSize) };
 
             if (!item.icon.empty())
-                key.names.push_back(item.icon);
+                key.names.insert(key.names.begin(), item.icon);
 
-            key.names.push_back(item.id);
-            key.names.push_back("application-x-executable");
             row.icon.setImage(m_ab->icon(key, { IconSize * 2, IconSize * 2 }));
         }
 
