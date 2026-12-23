@@ -19,7 +19,7 @@ static constexpr SkScalar Gap { 20.f };         // Between desktops
 static constexpr SkScalar ArrowGap { 48.f };    // Between two with an arrow
 static constexpr SkScalar MenuBarH { 6.f };
 static constexpr SkScalar TitlebarH { 8.f };
-static constexpr SkScalar TabBarH { 10.f }, TabBarGap { 2.f };
+static constexpr SkScalar TabBarH { 10.f }, TabBarGap { 2.f }, TabsX { 13.f };
 static constexpr SkScalar WindowRadius { 3.5f };
 
 // Between the menu bar and the dock: where snapped windows go
@@ -108,11 +108,11 @@ struct Painter
         round(rect.makeOutset(0.25f, 0.25f), WindowRadius + 0.25f, stroke(dark ? 0x40FFFFFF : 0x2E000000, 0.5f));
     }
 
-    void buttons(SkScalar x, SkScalar y) const noexcept
+    void buttons(SkScalar x, SkScalar y, int count = 3) const noexcept
     {
         static constexpr SkColor Colors[] { 0xFFFF5F57, 0xFFFEBC2E, 0xFF28C840 };
 
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < count; i++)
             c.drawCircle(x + i * 4.f, y, 1.35f, fill(Colors[i]));
     }
 
@@ -150,14 +150,14 @@ struct Painter
     void tabs(const SkRect &rect) const noexcept
     {
         const SkRect bar { SkRect::MakeXYWH(rect.left(), rect.top(), rect.width(), TabBarH) };
-        const SkScalar width { (bar.width() - 16.f) / 2.f };
+        const SkScalar width { (bar.width() - TabsX - 1.5f) / 2.f };
         static constexpr SkColor Icons[] { 0xFF0A84FF, 0xFFFF9F0A };
         frame(bar, false);
         round(bar, WindowRadius, fill(dark ? 0xFF1C1C1E : 0xFFD6D6DC));
 
         for (int i = 0; i < 2; i++)
         {
-            const SkRect tab { SkRect::MakeXYWH(bar.left() + 1.5f + i * width, bar.top() + 1.5f, width, TabBarH - 3.f) };
+            const SkRect tab { SkRect::MakeXYWH(bar.left() + TabsX + i * width, bar.top() + 1.5f, width, TabBarH - 3.f) };
 
             if (i == 0)
                 round(tab, WindowRadius - 1.5f, fill(dark ? 0xFF48484A : 0xFFFFFFFF));
@@ -167,8 +167,7 @@ struct Painter
                   fill(i == 0 ? (dark ? 0xCCFFFFFF : 0x99000000) : (dark ? 0x66FFFFFF : 0x4D000000)));
         }
 
-        c.drawCircle(bar.right() - 9.f, bar.centerY(), 1.35f, fill(0xFFFEBC2E));
-        c.drawCircle(bar.right() - 5.f, bar.centerY(), 1.35f, fill(0xFFFF5F57));
+        buttons(bar.left() + 4.5f, bar.centerY(), 2);
         outline(bar);
         window(SkRect::MakeLTRB(rect.left(), bar.bottom() + TabBarGap, rect.right(), rect.bottom()));
     }
