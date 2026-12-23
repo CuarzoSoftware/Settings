@@ -15,8 +15,8 @@ struct WindowSettings
     bool edgeTiling { true };   ///< Dragging a window to a screen edge tiles it (a half, or a quarter near a corner)
     bool menuBarFill { true };  ///< Dragging a window to the menu bar fills the screen
     bool altTiling { true };    ///< Holding Alt while dragging tiles it to the half under the pointer
-    bool margins { false };     ///< 8 px around and between tiled windows
-    bool tabs { true };         ///< Dropping a window on another's title bar groups them as tabs
+    bool margins { true };      ///< 8 px around and between tiled windows
+    bool tabs { false };        ///< Dropping a window on another's title bar groups them as tabs
 
     static std::filesystem::path FilePath() noexcept;
     static WindowSettings Load() noexcept;
