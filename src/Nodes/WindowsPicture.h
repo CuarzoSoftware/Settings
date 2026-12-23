@@ -1,36 +1,33 @@
 #ifndef WINDOWSPICTURE_H
 #define WINDOWSPICTURE_H
 
-#include <CZ/AK/Nodes/AKContainer.h>
-#include <memory>
-#include <vector>
+#include <CZ/AK/Nodes/AKCanvas.h>
 
 /**
- * @brief What a group of the Desktop & Dock pane does, drawn on small screens (150 x 63, the shape
- *        of a wide monitor): shown at the top of its card, above the rows.
+ * @brief What a group of the Desktop & Dock pane does, drawn on small desktops (in the style of the
+ *        Appearance pane's, see AppearanceTile): shown at the top of its card, above the rows.
  *
- * - Snapping: one screen per row, in their order (an edge, the menu bar, Alt).
- * - Margins: three tiled windows with margins.
+ * - Snapping: one desktop per row, in their order (an edge, the menu bar, Alt).
+ * - Margins: snapped windows without and with margins.
  * - Tabs: a window dropped on another's title bar, then the two as tabs.
+ *
+ * As wide as its card, the desktops in the middle (smaller if they don't fit).
  */
-class WindowsPicture final : public CZ::AKContainer
+class WindowsPicture final : public CZ::AKCanvas
 {
 public:
     enum Kind { Snapping, Margins, Tabs };
+
+    static constexpr SkScalar DesktopW { 136.f }, DesktopH { 84.f }; ///< Each desktop
+    static constexpr SkScalar Margin { 14.f }; ///< Above and below them
+
     WindowsPicture(Kind kind, CZ::AKNode *parent = nullptr) noexcept;
 
-private:
-    CZ::AKNode *screen() noexcept;
-    enum Bar { Normal, Lit, Plain };
-    void window(CZ::AKNode *screen, int x, int y, int w, int h, Bar bar = Normal) noexcept;
-    void preview(CZ::AKNode *screen, int x, int y, int w, int h) noexcept;
-    void pointer(CZ::AKNode *screen, int x, int y) noexcept;
-    void keycap(CZ::AKNode *screen, int x, int y) noexcept;
-    void arrow() noexcept;
-    template <class T, class... Args> T *make(Args&&... args) noexcept;
+protected:
+    void draw(SkCanvas &canvas, const SkSize &size) override;
 
-    CZ::AKContainer m_row;
-    std::vector<std::unique_ptr<CZ::AKNode>> m_nodes;
+private:
+    Kind m_kind;
 };
 
 #endif // WINDOWSPICTURE_H
