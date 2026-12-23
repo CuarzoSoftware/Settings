@@ -19,7 +19,7 @@ static constexpr SkScalar Gap { 20.f };         // Between desktops
 static constexpr SkScalar ArrowGap { 48.f };    // Between two with an arrow
 static constexpr SkScalar MenuBarH { 6.f };
 static constexpr SkScalar TitlebarH { 8.f };
-static constexpr SkScalar TabBarH { 9.f };
+static constexpr SkScalar TabBarH { 10.f }, TabBarGap { 2.f };
 static constexpr SkScalar WindowRadius { 3.5f };
 
 // Between the menu bar and the dock: where snapped windows go
@@ -146,27 +146,21 @@ struct Painter
             landing(bar);
     }
 
-    // Two windows as tabs: the bar with both, the first one shown
+    // Two windows as tabs: the bar with both, the first one shown, and its window under it
     void tabs(const SkRect &rect) const noexcept
     {
         const SkRect bar { SkRect::MakeXYWH(rect.left(), rect.top(), rect.width(), TabBarH) };
-        frame(rect, false);
-        c.save();
-        c.clipRRect(SkRRect::MakeRectXY(rect, WindowRadius, WindowRadius), true);
-        c.drawRect(bar, fill(dark ? 0xFF1C1C1E : 0xFFC9C9D0));
-
         const SkScalar width { (bar.width() - 16.f) / 2.f };
         static constexpr SkColor Icons[] { 0xFF0A84FF, 0xFFFF9F0A };
+        frame(bar, false);
+        round(bar, WindowRadius, fill(dark ? 0xFF1C1C1E : 0xFFD6D6DC));
 
         for (int i = 0; i < 2; i++)
         {
-            const SkRect tab { SkRect::MakeXYWH(bar.left() + 2.f + i * width, bar.top() + 2.f, width, TabBarH - 2.f) };
+            const SkRect tab { SkRect::MakeXYWH(bar.left() + 1.5f + i * width, bar.top() + 1.5f, width, TabBarH - 3.f) };
 
             if (i == 0)
-            {
-                // Its bottom meets the title bar
-                round(SkRect::MakeLTRB(tab.left(), tab.top(), tab.right(), tab.bottom() + 3.f), 2.5f, fill(titlebarColor()));
-            }
+                round(tab, WindowRadius - 1.5f, fill(dark ? 0xFF48484A : 0xFFFFFFFF));
 
             round(SkRect::MakeXYWH(tab.left() + 3.f, tab.centerY() - 1.75f, 3.5f, 3.5f), 1.f, fill(Icons[i]));
             round(SkRect::MakeXYWH(tab.left() + 8.5f, tab.centerY() - 0.75f, width - 14.f, 1.5f), 0.75f,
@@ -175,13 +169,8 @@ struct Painter
 
         c.drawCircle(bar.right() - 9.f, bar.centerY(), 1.35f, fill(0xFFFEBC2E));
         c.drawCircle(bar.right() - 5.f, bar.centerY(), 1.35f, fill(0xFFFF5F57));
-
-        const SkRect title { SkRect::MakeXYWH(rect.left(), bar.bottom(), rect.width(), TitlebarH) };
-        c.drawRect(title, fill(titlebarColor()));
-        c.restore();
-        buttons(rect.left() + 4.5f, title.centerY());
-        content(SkRect::MakeLTRB(rect.left(), title.bottom(), rect.right(), rect.bottom()));
-        outline(rect);
+        outline(bar);
+        window(SkRect::MakeLTRB(rect.left(), bar.bottom() + TabBarGap, rect.right(), rect.bottom()));
     }
 
     // Where it would land (Crystals' preview)
@@ -330,7 +319,7 @@ void WindowsPicture::draw(SkCanvas &canvas, const SkSize &size)
         p.arrow(DesktopW + ArrowGap / 2.f, DesktopH / 2.f);
 
         p.beginDesktop(second); // The two as tabs
-        p.tabs(SkRect::MakeXYWH(22.f, 13.f, 92.f, 55.f));
+        p.tabs(SkRect::MakeXYWH(22.f, 11.f, 92.f, 57.f));
         p.endDesktop();
         break;
     }
