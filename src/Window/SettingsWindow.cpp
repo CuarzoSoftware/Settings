@@ -13,6 +13,7 @@
 #include <Panes/NotificationsPane.h>
 #include <Panes/UserPane.h>
 #include <Panes/DesktopPane.h>
+#include <Panes/GeneralPane.h>
 #include <Panes/PlaceholderPane.h>
 #include <CZ/AK/AKTheme.h>
 #include <CZ/Core/CZTimer.h>
@@ -111,6 +112,8 @@ Pane *SettingsWindow::pane(const std::string &id) noexcept
         pane = std::make_unique<AppearancePane>();
     else if (id == "desktop")
         pane = std::make_unique<DesktopPane>();
+    else if (id == "general")
+        pane = std::make_unique<GeneralPane>();
     else if (id == "wallpaper")
         pane = std::make_unique<WallpaperPane>();
     else if (id == "user")
