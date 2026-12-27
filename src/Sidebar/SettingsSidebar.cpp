@@ -53,6 +53,7 @@ void SettingsSidebar::addSections() noexcept
         { "keyboard",      "Keyboard",            "keyboard",          AKTheme::SystemGray },
         { "mouse",         "Mouse",               "mouse",             AKTheme::SystemGray },
         { "trackpad",      "Trackpad",            "touch_app",         AKTheme::SystemGray },
+        { "tablet",        "Tablet",              "draw",              AKTheme::SystemGray },
         { "printers",      "Printers & Scanners", "print",             AKTheme::SystemGray },
     };
 

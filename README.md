@@ -27,6 +27,10 @@ settings) and the selected section's pane next to it, with back and forward navi
 - **Trackpad** (Crystals): tracking speed, secondary click (two fingers or the bottom right
   corner), tap to click, natural scrolling, the three finger swipes (between desktops, Exposé
   and Show Desktop) and the four finger pinch (Launchpad). Saved to `~/.config/cz-crystals/trackpad.conf`, which Crystals applies right away.
+- **Tablet** (Crystals): the display graphics tablets cover, keeping its proportions, how firmly the
+  pen has to be pressed, and what the buttons of the pen and the tablet do (clicks, keystrokes,
+  Exposé, Show Desktop and Launchpad). Saved to `~/.config/cz-crystals/tablet.conf`, which Crystals
+  applies right away.
 - **General**: the default terminal, saved to the standard `~/.config/xdg-terminals.list`.
 - **Desktop & Dock** (Crystals): window snapping and tabs.
 - **Accessibility** (Crystals): zoom, scrolling while holding a modifier key (Super, the

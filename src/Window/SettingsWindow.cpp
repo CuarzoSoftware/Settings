@@ -3,6 +3,7 @@
 #include <Panes/DisplaysPane.h>
 #include <Panes/SoundPane.h>
 #include <Panes/KeyboardPane.h>
+#include <Panes/TabletPane.h>
 #include <Panes/TrackpadPane.h>
 #include <Panes/MousePane.h>
 #include <Panes/AccessibilityPane.h>
@@ -98,6 +99,8 @@ Pane *SettingsWindow::pane(const std::string &id) noexcept
         pane = std::make_unique<KeyboardPane>();
     else if (id == "mouse")
         pane = std::make_unique<MousePane>();
+    else if (id == "tablet")
+        pane = std::make_unique<TabletPane>();
     else if (id == "trackpad")
         pane = std::make_unique<TrackpadPane>();
     else if (id == "accessibility")
