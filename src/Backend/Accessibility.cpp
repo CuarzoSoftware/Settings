@@ -48,6 +48,8 @@ AccessibilitySettings AccessibilitySettings::Load() noexcept
             s.zoomModifier = value == "Alt" ? Modifier::Alt : value == "Control" ? Modifier::Control : Modifier::Super;
         else if (key == "ReduceTransparency")
             s.reduceTransparency = value == "true" || value == "1";
+        else if (key == "OnlyNewDamage")
+            s.onlyNewDamage = value == "true" || value == "1";
     }
 
     return s;
@@ -79,7 +81,9 @@ void AccessibilitySettings::save() const noexcept
              << "ReduceTransparency=" << (reduceTransparency ? "true" : "false") << "\n"
              << "[Zoom]\n"
              << "ScrollZoom=" << (scrollZoom ? "true" : "false") << "\n"
-             << "ZoomModifier=" << modifier << "\n";
+             << "ZoomModifier=" << modifier << "\n"
+             << "[Debugging]\n"
+             << "OnlyNewDamage=" << (onlyNewDamage ? "true" : "false") << "\n";
     }
 
     std::filesystem::rename(tmp, path, ec);

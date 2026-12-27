@@ -25,6 +25,12 @@ AccessibilityPane::AccessibilityPane() noexcept : Pane("accessibility", "Accessi
         m_settings.save();
     });
 
+    onlyNewDamageRow.setSubtitle("Clears the screen to black in each frame and draws only what changed");
+    onlyNewDamage.onToggled.subscribe(this, [this](bool on){
+        m_settings.onlyNewDamage = on;
+        m_settings.save();
+    });
+
     load();
 }
 
@@ -37,6 +43,7 @@ void AccessibilityPane::load() noexcept
 {
     m_settings = AccessibilitySettings::Load();
     reduceTransparency.setOn(m_settings.reduceTransparency, false);
+    onlyNewDamage.setOn(m_settings.onlyNewDamage, false);
     scrollZoom.setOn(m_settings.scrollZoom, false);
     modifier.setSelectedIndex(size_t(m_settings.zoomModifier));
     modifier.setEnabled(m_settings.scrollZoom);

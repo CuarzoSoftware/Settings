@@ -17,6 +17,7 @@ struct AccessibilitySettings
     bool scrollZoom { false };                 ///< Scrolling while holding zoomModifier zooms the screen
     Modifier zoomModifier { Modifier::Super };
     bool reduceTransparency { false };         ///< Apps get no background blur: menus, bars and sidebars are opaque
+    bool onlyNewDamage { false };              ///< Debugging: over black, only what changed in each frame is rendered
 
     static std::filesystem::path FilePath() noexcept;
     static AccessibilitySettings Load() noexcept;

@@ -34,7 +34,8 @@ settings) and the selected section's pane next to it, with back and forward navi
 - **General**: the default terminal, saved to the standard `~/.config/xdg-terminals.list`.
 - **Desktop & Dock** (Crystals): window snapping and tabs.
 - **Accessibility** (Crystals): zoom, scrolling while holding a modifier key (Super, the
-  default, Control or Alt) zooms the screen under the cursor in and out. Saved to
+  default, Control or Alt) zooms the screen under the cursor in and out. For debugging, it can also
+  make Crystals render only the new damage of each frame, over black. Saved to
   `~/.config/cz-crystals/accessibility.conf`, which Crystals applies right away.
 - **Lock Screen** (Crystals): how long the computer must sleep before waking it asks for the
   password (Immediately, the default, to 8 hours, or Never), like macOS's. Immediately: the screens

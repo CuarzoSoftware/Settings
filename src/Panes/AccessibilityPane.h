@@ -9,8 +9,9 @@
 #include <CZ/Marco/Nodes/MPopUpButton.h>
 
 /**
- * @brief Accessibility: display (reduce transparency: no background blur in apps) and zoom
- *        (scrolling while holding a modifier key zooms the screen).
+ * @brief Accessibility: display (reduce transparency: no background blur in apps), zoom
+ *        (scrolling while holding a modifier key zooms the screen) and debugging (only what
+ *        changes in each frame is rendered).
  *
  * Saved to AccessibilitySettings (applied by Crystals right away).
  */
@@ -28,6 +29,10 @@ public:
     CZ::AKSwitch scrollZoom { false, &scrollZoomRow.trailing };
     CZ::AKFormRow modifierRow { "Modifier key for scroll gesture", &zoom.card };
     CZ::MPopUpButton modifier { { "Control", "Alt", "Super" }, &modifierRow.trailing };
+
+    CZ::AKFormSection debugging { "Debugging", this };
+    CZ::AKFormRow onlyNewDamageRow { "Only render new damage", &debugging.card };
+    CZ::AKSwitch onlyNewDamage { false, &onlyNewDamageRow.trailing };
 
     /// Read again: the file may have been edited meanwhile.
     void paneShown() noexcept override;
