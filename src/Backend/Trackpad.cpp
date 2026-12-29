@@ -52,6 +52,8 @@ TrackpadSettings TrackpadSettings::Load() noexcept
             s.tapToClick = on;
         else if (key == "NaturalScrolling")
             s.naturalScrolling = on;
+        else if (key == "DisableWhileTyping")
+            s.disableWhileTyping = on;
         else if (key == "WorkspaceSwipe")
             s.workspaceSwipe = on;
         else if (key == "Expose")
@@ -92,6 +94,7 @@ void TrackpadSettings::save() const noexcept
              << "SecondaryClick=" << (secondaryClick == SecondaryClick::BottomRight ? "BottomRight" : "TwoFingers") << "\n"
              << "TapToClick=" << flag(tapToClick) << "\n"
              << "NaturalScrolling=" << flag(naturalScrolling) << "\n"
+             << "DisableWhileTyping=" << flag(disableWhileTyping) << "\n"
              << "WorkspaceSwipe=" << flag(workspaceSwipe) << "\n"
              << "Expose=" << flag(expose) << "\n"
              << "ShowDesktop=" << flag(showDesktop) << "\n"

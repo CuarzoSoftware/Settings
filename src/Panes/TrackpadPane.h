@@ -30,6 +30,8 @@ public:
     CZ::AKSwitch tap { false, &tapRow.trailing };
     CZ::AKFormRow naturalRow { "Natural scrolling", &main.card };
     CZ::AKSwitch natural { false, &naturalRow.trailing };
+    CZ::AKFormRow typingRow { "Disable while typing", &main.card };
+    CZ::AKSwitch typing { false, &typingRow.trailing };
     CZ::AKFormRow workspacesRow { "Swipe between desktops", &main.card };
     CZ::AKSwitch workspaces { false, &workspacesRow.trailing };
     CZ::AKFormRow exposeRow { "Exposé", &main.card };

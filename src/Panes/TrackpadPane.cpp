@@ -23,6 +23,9 @@ TrackpadPane::TrackpadPane() noexcept : Pane("trackpad", "Trackpad")
     naturalRow.setSubtitle("Content tracks finger movement");
     natural.onToggled.subscribe(this, [this](bool on){ m_settings.naturalScrolling = on; m_settings.save(); });
 
+    typingRow.setSubtitle("Ignore the trackpad while using the keyboard");
+    typing.onToggled.subscribe(this, [this](bool on){ m_settings.disableWhileTyping = on; m_settings.save(); });
+
     workspacesRow.setSubtitle("Swipe left or right with three fingers");
     workspaces.onToggled.subscribe(this, [this](bool on){ m_settings.workspaceSwipe = on; m_settings.save(); });
 
@@ -53,6 +56,7 @@ void TrackpadPane::load() noexcept
     secondary.setSelectedIndex(m_settings.secondaryClick == TrackpadSettings::SecondaryClick::BottomRight ? 1 : 0);
     tap.setOn(m_settings.tapToClick, false);
     natural.setOn(m_settings.naturalScrolling, false);
+    typing.setOn(m_settings.disableWhileTyping, false);
     workspaces.setOn(m_settings.workspaceSwipe, false);
     expose.setOn(m_settings.expose, false);
     desktop.setOn(m_settings.showDesktop, false);

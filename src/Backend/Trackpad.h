@@ -22,6 +22,7 @@ struct TrackpadSettings
     SecondaryClick secondaryClick { SecondaryClick::TwoFingers };
     bool tapToClick { false };
     bool naturalScrolling { true };
+    bool disableWhileTyping { false };  ///< Ignored while the keyboard is in use
 
     // The three finger swipes
     bool workspaceSwipe { true };       ///< Sideways: the next / previous desktop
