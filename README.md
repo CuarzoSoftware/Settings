@@ -31,7 +31,8 @@ settings) and the selected section's pane next to it, with back and forward navi
   pen has to be pressed, and what the buttons of the pen and the tablet do (clicks, keystrokes,
   Exposé, Show Desktop and Launchpad). Saved to `~/.config/cz-crystals/tablet.conf`, which Crystals
   applies right away.
-- **General**: the default terminal, saved to the standard `~/.config/xdg-terminals.list`.
+- **General**: the default web browser, saved to the standard `~/.config/mimeapps.list`, and the default
+  terminal, saved to `~/.config/xdg-terminals.list`.
 - **Desktop & Dock** (Crystals): window snapping and tabs.
 - **Accessibility** (Crystals): zoom, scrolling while holding a modifier key (Super, the
   default, Control or Alt) zooms the screen under the cursor in and out. For debugging, it can also
