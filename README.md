@@ -24,6 +24,10 @@ settings) and the selected section's pane next to it, with back and forward navi
   Saved to `~/.config/cz-crystals/mouse.conf`: Crystals applies the tracking and scrolling ones right
   away, Cuarzo and Qt apps (with the Cuarzo platform theme) the double click speed, which GTK apps
   get through `gsettings` (`org.gnome.desktop.peripherals.mouse double-click`).
+- **Keyboard** (Crystals): key repeat, the keyboard backlight, the input sources (layouts) and the
+  input method, to write in Chinese, Japanese, Korean...: none, IBus or Fcitx 5 (if installed), or
+  the command of another one. The input method is saved to `~/.config/cz-text-input/settings.conf`
+  and run by [TextInput](https://github.com/CuarzoSoftware/TextInput), right away.
 - **Trackpad** (Crystals): tracking speed, secondary click (two fingers or the bottom right
   corner), tap to click, natural scrolling, disable while typing, the three finger swipes (between desktops, Exposé
   and Show Desktop) and the four finger pinch (Launchpad). Saved to `~/.config/cz-crystals/trackpad.conf`, which Crystals applies right away.

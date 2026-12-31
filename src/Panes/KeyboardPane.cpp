@@ -5,13 +5,17 @@
 #include <CZ/AK/Nodes/AKIconButton.h>
 #include <CZ/AK/Nodes/AKSearchField.h>
 #include <CZ/AK/Nodes/AKScroll.h>
+#include <CZ/AK/Nodes/AKTextInput.h>
 #include <CZ/Marco/Roles/MToplevel.h>
+#include <CZ/Core/CZTimer.h>
 #include <CZ/Core/Events/CZPointerButtonEvent.h>
 #include <CZ/Core/Events/CZPointerLeaveEvent.h>
 #include <linux/input-event-codes.h>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <sys/wait.h>
+#include <unistd.h>
 
 using namespace CZ;
 
@@ -34,6 +38,28 @@ static std::string Lower(std::string s) noexcept
 {
     std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c){ return std::tolower(c); });
     return s;
+}
+
+// Runs a program that outlives this app
+static void RunDetached(const std::string &program) noexcept
+{
+    const pid_t pid { fork() };
+
+    if (pid == 0)
+    {
+        setsid();
+
+        if (fork() == 0)
+        {
+            execlp(program.c_str(), program.c_str(), nullptr);
+            _exit(127);
+        }
+
+        _exit(0);
+    }
+
+    if (pid > 0)
+        waitpid(pid, nullptr, 0);
 }
 
 /* ------------------------------------------ ListRow ------------------------------------------ */
@@ -124,8 +150,33 @@ KeyboardPane::KeyboardPane() noexcept : Pane("keyboard", "Keyboard")
     editSources.setStyle(AKButton::Style::Plain);
     editSources.onClick.subscribe(this, [this](const auto &){ openSourcesDialog(); });
 
+    // The input method
+    m_method = InputMethodSettings::Load();
+    m_methods = InputMethodSettings::Installed();
+    methodRow.setVisible(InputMethodSettings::Available());
+    methodPreferences.setStyle(AKButton::Style::Plain);
+    methodPreferences.onClick.subscribe(this, [this](const auto &){
+        for (const auto &known : m_methods)
+            if (known.id == m_method.method)
+                RunDetached(known.preferences);
+    });
+
+    method.onSelected.subscribe(this, [this](size_t i){
+        if (i > m_methods.size())
+        {
+            // Once the menu is closed
+            CZTimer::OneShot(0, [this](CZTimer*){ openCommandDialog(); });
+            return;
+        }
+
+        m_method.method = i == 0 ? std::string() : m_methods[i - 1].id;
+        m_method.save();
+        updateMethod();
+    });
+
     updateBacklight();
     updateSources();
+    updateMethod();
     updateColors();
 }
 
@@ -160,6 +211,82 @@ void KeyboardPane::updateSources() noexcept
 
     sourcesText.setText(text);
     sourcesRow.setSubtitle(m_settings.sources.size() > 1 ? "Press Super+Space to switch between them." : "");
+}
+
+/* ---------------------------------------- Input method ---------------------------------------- */
+
+void KeyboardPane::updateMethod() noexcept
+{
+    // Chosen, but uninstalled since
+    if (!m_method.method.empty() && m_method.method != "custom" &&
+        std::none_of(m_methods.begin(), m_methods.end(), [this](const auto &known){ return known.id == m_method.method; }))
+        m_methods.push_back({ m_method.method, m_method.method + " (not installed)", "" });
+
+    std::vector<std::string> items { "None" };
+    size_t selected { 0 };
+    bool preferences { false };
+
+    for (const auto &known : m_methods)
+    {
+        if (known.id == m_method.method)
+        {
+            selected = items.size();
+            preferences = !known.preferences.empty();
+        }
+
+        items.push_back(known.name);
+    }
+
+    if (m_method.method == "custom")
+        selected = items.size();
+
+    items.push_back("Other…");
+    method.setItems(items, selected);
+    methodPreferences.setVisible(preferences);
+
+    if (m_method.method == "custom")
+        methodRow.setSubtitle(m_method.command);
+    else if (preferences)
+        methodRow.setSubtitle("Add the languages you type in its preferences.");
+    else
+        methodRow.setSubtitle("To type languages like Chinese, Japanese or Korean.");
+}
+
+void KeyboardPane::openCommandDialog() noexcept
+{
+    auto *window { scene() ? dynamic_cast<MToplevel*>(scene()->window()) : nullptr };
+
+    if (!window)
+        return;
+
+    if (m_dialog)
+        m_dialog->close();
+
+    m_dialog = std::make_unique<MDialog>("Other Input Method", "The command that runs it. It has to support Wayland's input-method-unstable-v2 protocol.");
+    MDialog &d { *m_dialog };
+    auto &command { d.own(std::make_unique<AKTextInput>("Command", &d.content)) };
+    command.setText(m_method.command);
+
+    // Not saved: the one there was is still selected
+    d.addButton("Cancel", MDialog::Role::Cancel);
+    const auto use = [this, &command]{
+        if (command.text().find_first_not_of(' ') == std::string::npos)
+            return false;
+
+        m_method.method = "custom";
+        m_method.command = command.text();
+        m_method.save();
+        updateMethod();
+        return true;
+    };
+    d.addButton("Use", MDialog::Role::Default, use);
+    command.onSubmit.subscribe(&d, [&d, use](const std::string &){
+        if (use())
+            d.close();
+    });
+    d.open(*window);
+    command.focus();
+    updateMethod();
 }
 
 /* ------------------------------------ Input Sources dialog ------------------------------------ */

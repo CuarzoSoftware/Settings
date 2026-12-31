@@ -2,6 +2,7 @@
 #define KEYBOARDPANE_H
 
 #include <Panes/Pane.h>
+#include <Backend/InputMethod.h>
 #include <Backend/Keyboard.h>
 #include <Nodes/SteppedSlider.h>
 #include <CZ/AK/Nodes/AKFormSection.h>
@@ -37,10 +38,10 @@ private:
 };
 
 /**
- * @brief Keyboard: key repeat, the keyboard backlight and the input sources (layouts).
+ * @brief Keyboard: key repeat, the keyboard backlight, the input sources (layouts) and the input method.
  *
  * Saved to KeyboardSettings (applied by Crystals right away); the backlight brightness is set
- * through UPower.
+ * through UPower. The input method is saved to InputMethodSettings (run by cz-text-input).
  */
 class KeyboardPane final : public Pane
 {
@@ -68,7 +69,9 @@ public:
     CZ::AKFormRow sourcesRow { "Input Sources", &textInput.card };
     CZ::AKText sourcesText { "", &sourcesRow.trailing };
     CZ::AKButton editSources { "Edit…", &sourcesRow.trailing };
-
+    CZ::AKFormRow methodRow { "Input Method", &textInput.card };
+    CZ::AKButton methodPreferences { "Preferences…", &methodRow.trailing };
+    CZ::MPopUpButton method { {}, &methodRow.trailing };
 
 private:
     void updateBacklight() noexcept;
@@ -76,12 +79,17 @@ private:
     void updateColors() noexcept;
     void save() noexcept;
 
+    void updateMethod() noexcept;
+    void openCommandDialog() noexcept;
+
     // The Input Sources dialog
     void openSourcesDialog() noexcept;
     void fillSourcesList() noexcept;
     void fillCatalog(const std::string &filter) noexcept;
 
     KeyboardSettings m_settings;
+    InputMethodSettings m_method;
+    std::vector<InputMethodSettings::Known> m_methods; // The items of method, after None
     std::unique_ptr<CZ::MDialog> m_dialog;
 
     struct SourcesDialog
