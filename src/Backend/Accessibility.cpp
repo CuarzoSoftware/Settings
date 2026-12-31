@@ -50,6 +50,8 @@ AccessibilitySettings AccessibilitySettings::Load() noexcept
             s.reduceTransparency = value == "true" || value == "1";
         else if (key == "OnlyNewDamage")
             s.onlyNewDamage = value == "true" || value == "1";
+        else if (key == "DebugShortcuts")
+            s.debugShortcuts = value == "true" || value == "1";
     }
 
     return s;
@@ -83,7 +85,8 @@ void AccessibilitySettings::save() const noexcept
              << "ScrollZoom=" << (scrollZoom ? "true" : "false") << "\n"
              << "ZoomModifier=" << modifier << "\n"
              << "[Debugging]\n"
-             << "OnlyNewDamage=" << (onlyNewDamage ? "true" : "false") << "\n";
+             << "OnlyNewDamage=" << (onlyNewDamage ? "true" : "false") << "\n"
+             << "DebugShortcuts=" << (debugShortcuts ? "true" : "false") << "\n";
     }
 
     std::filesystem::rename(tmp, path, ec);

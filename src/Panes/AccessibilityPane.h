@@ -11,7 +11,7 @@
 /**
  * @brief Accessibility: display (reduce transparency: no background blur in apps), zoom
  *        (scrolling while holding a modifier key zooms the screen) and debugging (only what
- *        changes in each frame is rendered).
+ *        changes in each frame is rendered, the shortcuts for development).
  *
  * Saved to AccessibilitySettings (applied by Crystals right away).
  */
@@ -33,6 +33,8 @@ public:
     CZ::AKFormSection debugging { "Debugging", this };
     CZ::AKFormRow onlyNewDamageRow { "Only render new damage", &debugging.card };
     CZ::AKSwitch onlyNewDamage { false, &onlyNewDamageRow.trailing };
+    CZ::AKFormRow debugShortcutsRow { "Debug shortcuts", &debugging.card };
+    CZ::AKSwitch debugShortcuts { true, &debugShortcutsRow.trailing };
 
     /// Read again: the file may have been edited meanwhile.
     void paneShown() noexcept override;

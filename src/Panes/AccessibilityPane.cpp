@@ -31,6 +31,13 @@ AccessibilityPane::AccessibilityPane() noexcept : Pane("accessibility", "Accessi
         m_settings.save();
     });
 
+    debugShortcutsRow.setSubtitle("Ctrl+Shift+Esc quits Crystals without asking, Ctrl+Shift+T rotates the screen, "
+                                  "Super+M changes its resolution and F1 opens foot");
+    debugShortcuts.onToggled.subscribe(this, [this](bool on){
+        m_settings.debugShortcuts = on;
+        m_settings.save();
+    });
+
     load();
 }
 
@@ -44,6 +51,7 @@ void AccessibilityPane::load() noexcept
     m_settings = AccessibilitySettings::Load();
     reduceTransparency.setOn(m_settings.reduceTransparency, false);
     onlyNewDamage.setOn(m_settings.onlyNewDamage, false);
+    debugShortcuts.setOn(m_settings.debugShortcuts, false);
     scrollZoom.setOn(m_settings.scrollZoom, false);
     modifier.setSelectedIndex(size_t(m_settings.zoomModifier));
     modifier.setEnabled(m_settings.scrollZoom);
