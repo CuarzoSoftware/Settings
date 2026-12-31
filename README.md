@@ -52,6 +52,18 @@ settings) and the selected section's pane next to it, with back and forward navi
 
 The other sections show a placeholder for now.
 
+### Library
+
+`libcz-settings` (`#include <CZ/Settings/CZConfigMouse.h>`, pkg-config `cz-settings`) reads and writes the
+settings files, so the app and those that read them (Crystals, TextInput) agree on their names, defaults
+and limits. It's in `lib/` and only depends on Core. To build it without the app:
+
+```
+meson setup build -Dwith_settings=false
+```
+
+Its unit tests need GoogleTest: `-Dtests=enabled`.
+
 ### Requirements
 
 - NetworkManager (system D-Bus) for the Wi-Fi pane, and `nmcli` to change Auto-Join.

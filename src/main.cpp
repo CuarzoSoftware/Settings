@@ -58,19 +58,12 @@ int main(int argc, char *argv[])
             app->exit();
     });
 
-    app->setAbout(MAboutWindow::Info {
-        .name = "System Settings",
-        .version = APP_VERSION,
-        .description = "Set up your computer: networks, displays, sound, the keyboard, the mouse, Internet accounts and more.",
-        .details = {
-            { "Developer", "Eduardo Hopperdietzel" },
-            { "Contact", "ehopperdietzel@gmail.com", "mailto:ehopperdietzel@gmail.com" },
-            { "Source Code", "github.com/CuarzoSoftware/Settings", "https://github.com/CuarzoSoftware/Settings" },
-            { "Report a Bug", "Issues on GitHub", "https://github.com/CuarzoSoftware/Settings/issues" },
-            { "License", "GNU LGPL 2.1", "https://github.com/CuarzoSoftware/Settings/blob/main/LICENSE" },
-            { "Part of", "Cuarzo Desktop", "https://github.com/CuarzoSoftware/Cuarzo" } },
-        .copyright = "Copyright © 2026 Eduardo Hopperdietzel",
-        .icon = "preferences-system" });
+    MAboutWindow::Info about { MAboutWindow::Info::Cuarzo("Settings") };
+    about.name = "System Settings";
+    about.version = APP_VERSION;
+    about.description = "Set up your computer: networks, displays, sound, the keyboard, the mouse, Internet accounts and more.";
+    about.icon = "preferences-system";
+    app->setAbout(about);
 
     // The bar's "Settings…" item: this is them
     if (auto heaven { app->heaven() })

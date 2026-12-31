@@ -7,11 +7,11 @@
 #include <CZ/skia/core/SkImage.h>
 #include <CZ/skia/core/SkStream.h>
 #include <CZ/skia/encode/SkPngEncoder.h>
+#include <CZ/Core/Utils/CZPaths.h>
+#include <CZ/Core/Utils/CZFileUtils.h>
 #include <systemd/sd-bus.h>
-#include <fstream>
 #include <sstream>
 #include <unistd.h>
-#include <pwd.h>
 
 using namespace CZ;
 namespace fs = std::filesystem;
@@ -19,46 +19,6 @@ namespace fs = std::filesystem;
 static constexpr const char *Service { "org.freedesktop.Accounts" };
 static constexpr const char *UserIface { "org.freedesktop.Accounts.User" };
 static constexpr int PictureSize { 512 };
-
-static fs::path ConfigDir() noexcept
-{
-    if (const char *c { getenv("XDG_CONFIG_HOME") }; c && *c)
-        return c;
-
-    const char *home { getenv("HOME") };
-    return fs::path(home ? home : "") / ".config";
-}
-
-static fs::path HomeDir() noexcept
-{
-    if (const char *home { getenv("HOME") }; home && *home)
-        return home;
-
-    const passwd *pw { getpwuid(getuid()) };
-    return pw && pw->pw_dir ? pw->pw_dir : "";
-}
-
-// Written next to it, then renamed over it
-static bool WriteFile(const fs::path &path, const std::string &data) noexcept
-{
-    std::error_code ec;
-    fs::create_directories(path.parent_path(), ec);
-    const fs::path tmp { path.string() + ".tmp" };
-
-    {
-        std::ofstream f { tmp, std::ios::trunc | std::ios::binary };
-
-        if (!f || !f.write(data.data(), std::streamsize(data.size())) || !f.flush())
-            return false;
-    }
-
-    fs::rename(tmp, path, ec);
-
-    if (ec)
-        fs::remove(tmp, ec);
-
-    return !ec;
-}
 
 // The account's object path, empty without AccountsService (worker thread)
 static std::string UserPath(sd_bus *bus) noexcept
@@ -87,7 +47,7 @@ static std::string UserPath(sd_bus *bus) noexcept
 
 fs::path UserAccount::Contact::File() noexcept
 {
-    return ConfigDir() / "cz-settings" / "profile.conf";
+    return CZPaths::Config() / "cz-settings" / "profile.conf";
 }
 
 UserAccount::Contact UserAccount::Contact::Load() noexcept
@@ -140,7 +100,7 @@ bool UserAccount::Contact::save() const noexcept
       << "Region=" << line(region) << '\n'
       << "PostalCode=" << line(postalCode) << '\n'
       << "Country=" << line(country) << '\n';
-    return WriteFile(File(), o.str());
+    return CZFileUtils::Write(File(), o.str());
 }
 
 /* ------------------------------------------ UserAccount ------------------------------------------ */
@@ -258,7 +218,7 @@ void UserAccount::setEmail(const std::string &email) noexcept
 
 bool UserAccount::setPicture(const fs::path &image) noexcept
 {
-    const fs::path face { HomeDir() / ".face" };
+    const fs::path face { CZPaths::Home() / ".face" };
     std::error_code ec;
 
     if (image.empty())
@@ -303,7 +263,7 @@ bool UserAccount::setPicture(const fs::path &image) noexcept
     const auto data { stream.detachAsData() };
 
     // ~/.face: read by other desktops (and by us without AccountsService)
-    if (!WriteFile(face, std::string(static_cast<const char*>(data->data()), data->size())))
+    if (!CZFileUtils::Write(face, std::string(static_cast<const char*>(data->data()), data->size())))
         return false;
 
     fs::permissions(face, fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read | fs::perms::others_read, ec);

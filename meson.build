@@ -10,6 +10,61 @@ project(
 )
 
 cz_core_dep         = dependency('cz-core', fallback:['cz-core', 'cz_core_dep'])
+
+# -------------- LIBRARY --------------
+
+# The files the app writes, also for those that read them (Crystals, cz-text-input...). In a folder of
+# its own, so they don't see the app's headers
+VERSION_MAJOR = meson.project_version().split('.')[0]
+HEADERS_INSTALL_DIR = get_option('prefix') / get_option('includedir') / 'CZ/Settings'
+
+conf = configuration_data()
+conf.set('VERSION_MAJOR', VERSION_MAJOR)
+conf.set('VERSION_MINOR', meson.project_version().split('.')[1])
+conf.set('VERSION_PATCH', meson.project_version().split('.')[2])
+conf_file = configure_file(
+    input : 'lib/CZ/Settings/CZSettingsVersion.h.in',
+    output : 'CZSettingsVersion.h',
+    configuration : conf)
+
+install_data(conf_file, install_dir : HEADERS_INSTALL_DIR)
+install_headers(run_command('find', './lib', '-type', 'f', '-name', '*.h', check : false).stdout().strip().split('\n'), install_dir : HEADERS_INSTALL_DIR)
+
+cz_settings = library(
+    'cz-settings',
+    sources : run_command('find', './lib', '-type', 'f', '-name', '*.cpp', check : false).stdout().strip().split('\n'),
+    include_directories : ['./lib'],
+    dependencies : [cz_core_dep],
+    soversion : VERSION_MAJOR,
+    install : true)
+
+cz_settings_dep = declare_dependency(
+    include_directories : ['./lib'],
+    dependencies : [cz_core_dep],
+    link_with : cz_settings)
+
+import('pkgconfig').generate(
+    cz_settings,
+    name : 'Settings',
+    description : 'The settings files of the Cuarzo desktop, written by System Settings.',
+    version : meson.project_version(),
+    subdirs : ['CZ/Settings'],
+    filebase : 'cz-settings')
+
+# meson setup <builddir> -Dtests=enabled && meson test -C <builddir> --suite cz-settings
+gtest_dep = dependency('gtest', required : get_option('tests'))
+
+if gtest_dep.found()
+    test('config', executable('cz-settings-config-tests', 'tests/config-tests.cpp', dependencies : [cz_settings_dep, gtest_dep], install : false),
+        protocol : 'gtest')
+endif
+
+if not get_option('with_settings')
+    subdir_done()
+endif
+
+# -------------- APP DEPENDENCIES --------------
+
 cz_skia_dep         = dependency('cz-skia', fallback:['cz-skia', 'cz_skia_dep'], include_type: 'system')
 cz_ream_dep         = dependency('cz-ream', fallback:['cz-ream', 'cz_ream_dep'])
 cz_kay_dep          = dependency('cz-kay', fallback:['cz-kay', 'cz_kay_dep'])
@@ -62,6 +117,7 @@ executable(
     cpp_args : ['-DAPP_VERSION="' + meson.project_version() + '"'],
     dependencies : [
         shared_dep,
+        cz_settings_dep,
         cz_core_dep,
         cz_skia_dep,
         cz_ream_dep,

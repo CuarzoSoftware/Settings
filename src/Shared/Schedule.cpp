@@ -1,5 +1,8 @@
 #include <Shared/Schedule.h>
 #include <CZ/Core/Utils/CZProcess.h>
+#include <CZ/Core/Utils/CZPaths.h>
+#include <CZ/Core/Utils/CZFileUtils.h>
+#include <CZ/Core/Utils/CZStringUtils.h>
 #include <CZ/XDG/XDGINI.h>
 #include <algorithm>
 #include <cctype>
@@ -7,9 +10,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
-#include <pwd.h>
 #include <sstream>
-#include <unistd.h>
 #include <vector>
 
 using namespace CZ;
@@ -17,60 +18,19 @@ namespace fs = std::filesystem;
 
 /* --------------------------------------------- Files --------------------------------------------- */
 
-static fs::path ConfigDir() noexcept
-{
-    if (const char *config { getenv("XDG_CONFIG_HOME") }; config && config[0] == '/')
-        return config;
-
-    if (const char *home { getenv("HOME") }; home && home[0] == '/')
-        return fs::path(home) / ".config";
-
-    if (const passwd *pw { getpwuid(getuid()) }; pw && pw->pw_dir)
-        return fs::path(pw->pw_dir) / ".config";
-
-    return {};
-}
-
 fs::path Schedule::File() noexcept
 {
-    return ConfigDir() / "cz-settings" / "schedule.conf";
+    return CZPaths::Config() / "cz-settings" / "schedule.conf";
 }
 
 fs::path Schedule::NightLightFile() noexcept
 {
-    return ConfigDir() / "cz-firmament" / "night-light";
+    return CZPaths::Config() / "cz-firmament" / "night-light";
 }
 
 fs::path Schedule::DeskFile() noexcept
 {
-    return ConfigDir() / "cz-desk" / "desk.conf";
-}
-
-// Written next to it, then renamed over it: whoever watches it never reads half of it
-static bool WriteFile(const fs::path &path, const std::string &text) noexcept
-{
-    std::error_code ec;
-    fs::create_directories(path.parent_path(), ec);
-    const fs::path tmp { path.string() + ".tmp" };
-
-    {
-        std::ofstream f { tmp, std::ios::trunc };
-
-        if (!f)
-            return false;
-
-        f << text;
-
-        if (!f.flush())
-            return false;
-    }
-
-    fs::rename(tmp, path, ec);
-
-    if (ec)
-        fs::remove(tmp, ec);
-
-    return !ec;
+    return CZPaths::Config() / "cz-desk" / "desk.conf";
 }
 
 /* -------------------------------------------- Times -------------------------------------------- */
@@ -226,7 +186,7 @@ bool Schedule::Settings::save() const noexcept
       << "ChangeEvery=" << (changeEvery == ChangeAtLogin ? std::string("Login") : std::to_string(changeEvery)) << '\n'
       << "Random=" << (randomOrder ? "true" : "false") << '\n';
 
-    return WriteFile(File(), o.str());
+    return CZFileUtils::Write(File(), o.str());
 }
 
 /* --------------------------------------------- Sun --------------------------------------------- */
@@ -419,7 +379,7 @@ bool Schedule::NightLightOn() noexcept
 
 void Schedule::SetNightLight(bool on) noexcept
 {
-    WriteFile(NightLightFile(), on ? "on\n" : "off\n");
+    CZFileUtils::Write(NightLightFile(), on ? "on\n" : "off\n");
 }
 
 static std::vector<std::string> ReadLines(const fs::path &path) noexcept
@@ -433,26 +393,19 @@ static std::vector<std::string> ReadLines(const fs::path &path) noexcept
     return lines;
 }
 
-static std::string Trim(std::string_view s) noexcept
-{
-    while (!s.empty() && std::isspace((unsigned char)s.front())) s.remove_prefix(1);
-    while (!s.empty() && std::isspace((unsigned char)s.back())) s.remove_suffix(1);
-    return std::string(s);
-}
-
 fs::path Schedule::DeskPicture() noexcept
 {
     bool inGroup { false };
 
     for (const auto &line : ReadLines(DeskFile()))
     {
-        const std::string t { Trim(line) };
+        const std::string t { CZStringUtils::Trim(line) };
         const size_t eq { t.find('=') };
 
         if (t.starts_with('['))
             inGroup = t == "[Background]";
-        else if (inGroup && eq != std::string::npos && Trim(std::string_view(t).substr(0, eq)) == "Picture")
-            return Trim(std::string_view(t).substr(eq + 1));
+        else if (inGroup && eq != std::string::npos && CZStringUtils::Trim(std::string_view(t).substr(0, eq)) == "Picture")
+            return CZStringUtils::Trim(std::string_view(t).substr(eq + 1));
     }
 
     return {};
@@ -466,7 +419,7 @@ bool Schedule::SetDeskPicture(const fs::path &day, const fs::path &night) noexce
 
     const auto keyOf = [](const std::string &t) {
         const size_t eq { t.find('=') };
-        return eq == std::string::npos ? std::string() : Trim(std::string_view(t).substr(0, eq));
+        return eq == std::string::npos ? std::string() : CZStringUtils::Trim(std::string_view(t).substr(0, eq));
     };
 
     const auto addKeys = [&] {
@@ -480,7 +433,7 @@ bool Schedule::SetDeskPicture(const fs::path &day, const fs::path &night) noexce
 
     for (const auto &line : lines)
     {
-        const std::string t { Trim(line) };
+        const std::string t { CZStringUtils::Trim(line) };
 
         if (t.starts_with('['))
         {
@@ -519,5 +472,5 @@ bool Schedule::SetDeskPicture(const fs::path &day, const fs::path &night) noexce
     for (const auto &line : out)
         text += line + '\n';
 
-    return WriteFile(DeskFile(), text);
+    return CZFileUtils::Write(DeskFile(), text);
 }

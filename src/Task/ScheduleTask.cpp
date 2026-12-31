@@ -3,9 +3,9 @@
 #include <CZ/Taskd/TDTask.h>
 #include <CZ/Taskd/TDAlarm.h>
 #include <CZ/Taskd/TDFileMonitor.h>
+#include <CZ/Core/Utils/CZPaths.h>
 #include <algorithm>
 #include <chrono>
-#include <cstdlib>
 #include <fstream>
 #include <random>
 
@@ -146,12 +146,12 @@ struct ScheduleTask
     // The first time it's loaded since the user logged in ($XDG_RUNTIME_DIR lasts as long as the user's sessions)
     bool firstLoadThisSession() const noexcept
     {
-        const char *runtime { getenv("XDG_RUNTIME_DIR") };
+        const fs::path runtime { CZPaths::Runtime() };
 
-        if (!runtime || !*runtime)
+        if (runtime.empty())
             return false;
 
-        const fs::path marker { fs::path(runtime) / "cz-settings-schedule-session" };
+        const fs::path marker { runtime / "cz-settings-schedule-session" };
         std::error_code ec;
 
         if (fs::exists(marker, ec))

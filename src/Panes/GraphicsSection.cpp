@@ -265,11 +265,7 @@ void GraphicsSection::update() noexcept
     // Logging out and back in is needed while the saved settings differ from the session's. If
     // Crystals didn't record them (a session started by an older version, which ignores the file),
     // it runs with the defaults.
-    GraphicsSettings applied;
-
-    if (!GraphicsSettings::LoadApplied(applied))
-        applied = GraphicsSettings {};
-
+    const GraphicsSettings applied { GraphicsSettings::Load(GraphicsSettings::AppliedPath()) };
     const bool needsRestart { !(applied == m_settings) };
     restartNotice.setText(needsRestart ? "Log out and back in to apply these changes." : "");
 }

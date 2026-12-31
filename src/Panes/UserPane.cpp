@@ -5,6 +5,7 @@
 #include <CZ/AK/Nodes/AKButton.h>
 #include <CZ/Core/Events/CZColorSchemeEvent.h>
 #include <CZ/Core/Events/CZPointerButtonEvent.h>
+#include <CZ/Core/Utils/CZPaths.h>
 #include <algorithm>
 
 using namespace CZ;
@@ -302,8 +303,7 @@ void UserPane::choosePicture() noexcept
             options.filters = { { "Pictures", { "*.png", "*.jpg", "*.jpeg", "*.webp", "*.PNG", "*.JPG", "*.JPEG" }, { "image/png", "image/jpeg", "image/webp" } } };
             options.currentFilter = 0;
 
-            if (const char *home { getenv("HOME") })
-                options.folder = fs::path(home) / "Pictures";
+            options.folder = CZPaths::Home() / "Pictures";
 
             m_chooser.open(window(), options, [this](const std::vector<fs::path> &files, size_t){
                 if (!files.empty())

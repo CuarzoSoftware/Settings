@@ -1,17 +1,12 @@
 #ifndef INPUTMETHOD_H
 #define INPUTMETHOD_H
 
-#include <filesystem>
+#include <CZ/Settings/CZConfigInputMethod.h>
 #include <string>
 #include <vector>
 
-/**
- * @brief The input method used to type other languages (e.g. Japanese), run by cz-text-input.
- *
- * Stored in `$XDG_CONFIG_HOME/cz-text-input/settings.conf` (`~/.config/cz-text-input/settings.conf` by default).
- * cz-text-input watches it and applies changes right away (see its InputMethodRunner, keep both in sync).
- */
-struct InputMethodSettings
+/// The input method used to type other languages (e.g. Japanese), run by cz-text-input.
+struct InputMethodSettings : CZ::CZConfigInputMethod
 {
     /// One of those supported by name.
     struct Known
@@ -20,12 +15,7 @@ struct InputMethodSettings
         std::string preferences;  ///< Its settings app, where languages are added. Empty if it isn't installed
     };
 
-    std::string method;  ///< Empty: none. A Known::id, or "custom": command
-    std::string command; ///< Kept while another one is chosen
-
-    static std::filesystem::path FilePath() noexcept;
-    static InputMethodSettings Load() noexcept;
-    void save() const noexcept;
+    static InputMethodSettings Load() noexcept { return { CZConfigInputMethod::Load() }; }
 
     /// The ones installed.
     static std::vector<Known> Installed() noexcept;

@@ -5,7 +5,7 @@
 #include <CZ/Core/CZSignal.h>
 #include <CZ/Core/CZBusWorker.h>
 #include <CZ/Core/CZBus.h>
-#include <filesystem>
+#include <CZ/Settings/CZConfigKeyboard.h>
 #include <memory>
 #include <string>
 #include <vector>
@@ -13,32 +13,13 @@
 struct sd_bus_slot;
 
 /// A keyboard layout (XKB layout and variant), e.g. { "latam", "" } or { "us", "intl" }.
-struct InputSource
-{
-    std::string layout, variant;
-    bool operator==(const InputSource &other) const noexcept = default;
-};
+using InputSource = CZ::CZConfigKeyboard::Source;
 
-/**
- * @brief The keyboard settings applied by Crystals.
- *
- * Stored in `$XDG_CONFIG_HOME/cz-crystals/keyboard.conf` (`~/.config/cz-crystals/keyboard.conf` by
- * default). Crystals watches it and applies changes right away (see its KeyboardSettings, keep
- * both in sync). Without it, the system's layout (localectl) is used.
- */
-struct KeyboardSettings
+/// The keyboard settings, applied by Crystals.
+struct KeyboardSettings : CZ::CZConfigKeyboard
 {
-    CZ::Int32 repeatRate { 32 };    ///< Repeats per second, 0: no repeat
-    CZ::Int32 repeatDelay { 500 };  ///< Milliseconds before repeating
-    std::vector<InputSource> sources; ///< At least one. Several: Super+Space switches between them
-    CZ::Int32 backlightTimeout { 0 }; ///< Seconds without input before the backlight turns off, 0: never
-
-    static std::filesystem::path FilePath() noexcept;
+    /// With at least one layout: if none was chosen, the system's, or "us".
     static KeyboardSettings Load() noexcept;
-    void save() const noexcept;
-
-    /// The system's layouts (`/etc/X11/xorg.conf.d/00-keyboard.conf`, set with localectl), or "us".
-    static std::vector<InputSource> SystemSources() noexcept;
 };
 
 /// The layouts XKB knows (from its rules), with their names.

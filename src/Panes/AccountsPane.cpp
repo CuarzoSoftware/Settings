@@ -4,6 +4,7 @@
 #include <CZ/AK/AKTheme.h>
 #include <CZ/AK/Nodes/AKAvatar.h>
 #include <CZ/Core/CZTimer.h>
+#include <CZ/Core/Utils/CZFileUtils.h>
 #include <CZ/Services/SVAccountProfile.h>
 #include <CZ/Marco/Roles/MToplevel.h>
 #include <algorithm>
@@ -796,11 +797,7 @@ void AccountsPane::exportAccounts(const std::vector<SVAccount> &list) noexcept
         if (files.empty())
             return;
 
-        std::ofstream file { files.front(), std::ios::trunc | std::ios::binary };
-        file << SVAccountProfile::Write(list);
-        file.close();
-
-        if (!file)
+        if (!CZFileUtils::Write(files.front(), SVAccountProfile::Write(list)))
             tell("The accounts couldn’t be exported.", "“" + files.front().string() + "” can’t be written.");
     });
 }

@@ -4,6 +4,7 @@
 #include <CZ/Marco/MApp.h>
 #include <CZ/Marco/Roles/MDialog.h>
 #include <CZ/AK/AKTheme.h>
+#include <CZ/Core/Utils/CZPaths.h>
 #include <algorithm>
 #include <fcntl.h>
 #include <sys/file.h>
@@ -14,12 +15,12 @@ using namespace CZ;
 /// Held while a prompt is shown (one at a time), released when the process exits.
 static void WaitForOtherPrompts() noexcept
 {
-    const char *runtime { getenv("XDG_RUNTIME_DIR") };
+    const auto runtime { CZPaths::Runtime() };
 
-    if (!runtime || runtime[0] != '/')
+    if (runtime.empty())
         return;
 
-    const std::string path { std::string(runtime) + "/cz-accounts-prompt.lock" };
+    const auto path { runtime / "cz-accounts-prompt.lock" };
     const int fd { open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600) };
 
     if (fd >= 0)

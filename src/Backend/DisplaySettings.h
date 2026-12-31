@@ -1,27 +1,15 @@
 #ifndef DISPLAYSETTINGS_H
 #define DISPLAYSETTINGS_H
 
-#include <filesystem>
-#include <map>
+#include <CZ/Settings/CZConfigDisplays.h>
 #include <string>
 
 namespace CZ { class MOutputHead; }
 
-/**
- * @brief Per display settings that aren't part of an output configuration: whether a fractional
- *        scale is oversampled (on by default).
- *
- * Stored in `$XDG_CONFIG_HOME/cz-crystals/displays.conf`, watched and applied right away by Crystals
- * (see its DisplaySettings, keep both in sync). Displays are named as in Crystals' outputs.conf: their
- * make, model and serial number, else "Connector " and the connector's name (see Id()).
- */
-struct DisplaySettings
+/// Per display settings that aren't part of an output configuration, applied by Crystals right away.
+struct DisplaySettings : CZ::CZConfigDisplays
 {
-    std::map<std::string, bool> oversampling; ///< Only those changed
-
-    static std::filesystem::path FilePath() noexcept;
-    static DisplaySettings Load() noexcept;
-    bool save() const noexcept;
+    static DisplaySettings Load() noexcept { return { CZConfigDisplays::Load() }; }
 
     /// Its name in the file.
     static std::string Id(const CZ::MOutputHead &head) noexcept;

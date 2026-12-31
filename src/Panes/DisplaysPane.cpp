@@ -12,6 +12,7 @@
 #include <CZ/Core/Events/CZColorSchemeEvent.h>
 #include <CZ/Core/Events/CZPointerButtonEvent.h>
 #include <CZ/Core/Events/CZPointerMoveEvent.h>
+#include <CZ/Core/Utils/CZProcess.h>
 #include <linux/input-event-codes.h>
 #include <algorithm>
 #include <cmath>
@@ -19,28 +20,6 @@
 #include <unistd.h>
 
 using namespace CZ;
-
-// A program found in PATH
-static bool InPath(const char *program) noexcept
-{
-    const char *path { getenv("PATH") };
-
-    if (!path)
-        return false;
-
-    for (std::string_view rest { path }; !rest.empty(); )
-    {
-        const size_t colon { rest.find(':') };
-        const std::string dir { rest.substr(0, colon) };
-
-        if (!dir.empty() && access((dir + "/" + program).c_str(), X_OK) == 0)
-            return true;
-
-        rest = colon == std::string_view::npos ? std::string_view() : rest.substr(colon + 1);
-    }
-
-    return false;
-}
 
 static const SkFontStyle Bold { SkFontStyle::kBold_Weight, SkFontStyle::kNormal_Width, SkFontStyle::kUpright_Slant };
 
@@ -243,7 +222,7 @@ DisplaysPane::DisplaysPane() noexcept :
 
     // Firmament runs gammastep for it
     nightShift.setStyle(AKButton::Style::Secondary);
-    nightShift.setVisible(InPath("gammastep"));
+    nightShift.setVisible(!CZProcess::Find("gammastep").empty());
     nightShift.onClick.subscribe(this, [this](const CZPointerButtonEvent &){ openNightShift(); });
 
     for (Float64 s = 0.5; s <= 4.0; s += 0.25)

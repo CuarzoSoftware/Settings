@@ -1,14 +1,13 @@
 #include <Shared/Wallpapers.h>
 #include <CZ/XDG/XDGINI.h>
+#include <CZ/Core/Utils/CZFileUtils.h>
+#include <CZ/Core/Utils/CZPaths.h>
+#include <CZ/Core/Utils/CZStringUtils.h>
 #include <algorithm>
 #include <cctype>
 #include <charconv>
-#include <cstdlib>
-#include <fstream>
 #include <map>
-#include <pwd.h>
 #include <set>
-#include <unistd.h>
 
 using namespace CZ;
 namespace fs = std::filesystem;
@@ -16,8 +15,7 @@ namespace fs = std::filesystem;
 // The formats thumbnails can be made of (see AKPicture::DecodeFile())
 static bool IsPicture(const fs::path &path) noexcept
 {
-    std::string ext { path.extension().string() };
-    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c){ return char(std::tolower(c)); });
+    const std::string ext { CZStringUtils::Lower(path.extension().string()) };
     return ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".webp";
 }
 
@@ -28,8 +26,7 @@ enum class Version { Still, Day, Night };
 static std::pair<std::string, Version> SplitName(const fs::path &path) noexcept
 {
     const std::string stem { path.stem().string() };
-    std::string lower { stem };
-    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c){ return char(std::tolower(c)); });
+    const std::string lower { CZStringUtils::Lower(stem) };
 
     static const std::pair<const char *, Version> suffixes[] {
         { "_day", Version::Day }, { "_night", Version::Night }, { "_light", Version::Day }, { "_dark", Version::Night } };
@@ -47,12 +44,7 @@ static std::pair<std::string, Version> SplitName(const fs::path &path) noexcept
 
 static bool Less(const Wallpaper &a, const Wallpaper &b) noexcept
 {
-    const auto lower = [](std::string s) {
-        std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c){ return char(std::tolower(c)); });
-        return s;
-    };
-
-    const std::string la { lower(a.name) }, lb { lower(b.name) };
+    const std::string la { CZStringUtils::Fold(a.name) }, lb { CZStringUtils::Fold(b.name) };
     return la != lb ? la < lb : a.day < b.day;
 }
 
@@ -152,16 +144,7 @@ std::vector<Wallpaper> Wallpapers::System(const std::vector<fs::path> &dirs) noe
 
 static fs::path FoldersPath() noexcept
 {
-    fs::path dir;
-
-    if (const char *config { getenv("XDG_CONFIG_HOME") }; config && config[0] == '/')
-        dir = config;
-    else if (const char *home { getenv("HOME") }; home && home[0] == '/')
-        dir = fs::path(home) / ".config";
-    else if (const passwd *pw { getpwuid(getuid()) }; pw && pw->pw_dir)
-        dir = fs::path(pw->pw_dir) / ".config";
-
-    return dir / "cz-settings" / "wallpapers.conf";
+    return CZPaths::Config() / "cz-settings" / "wallpapers.conf";
 }
 
 std::vector<fs::path> Wallpapers::Folders() noexcept
@@ -198,22 +181,10 @@ std::vector<fs::path> Wallpapers::Folders() noexcept
 
 void Wallpapers::SaveFolders(const std::vector<fs::path> &folders) noexcept
 {
-    const fs::path path { FoldersPath() };
-    std::error_code ec;
-    fs::create_directories(path.parent_path(), ec);
+    std::string text { "[Folders]\n" };
 
-    const fs::path tmp { path.string() + ".tmp" };
-    {
-        std::ofstream out { tmp, std::ios::trunc };
+    for (size_t i = 0; i < folders.size(); i++)
+        text += std::to_string(i) + "=" + folders[i].string() + "\n";
 
-        if (!out)
-            return;
-
-        out << "[Folders]\n";
-
-        for (size_t i = 0; i < folders.size(); i++)
-            out << i << '=' << folders[i].string() << '\n';
-    }
-
-    fs::rename(tmp, path, ec);
+    CZFileUtils::Write(FoldersPath(), text);
 }

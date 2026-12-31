@@ -1,0 +1,4 @@
+# The same option as in the Cuarzo repository, whose value is used when it's built there
+option('with_settings', type : 'boolean', value : true, yield : true, description : 'Build the System Settings app. If not, only the library')
+# Not "auto": distributions turn those on (--auto-features=enabled), and packages don't need GoogleTest
+option('tests', type : 'feature', value : 'disabled', description : 'Build the unit tests (needs GoogleTest)')

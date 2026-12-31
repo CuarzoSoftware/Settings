@@ -1,177 +1,29 @@
 #include <Backend/Keyboard.h>
 #include <CZ/Core/CZLog.h>
+#include <CZ/Core/Utils/CZFileUtils.h>
+#include <CZ/Core/Utils/CZStringUtils.h>
 #include <systemd/sd-bus.h>
 #include <algorithm>
-#include <cstdlib>
 #include <cstring>
-#include <fstream>
-#include <sstream>
 
 using namespace CZ;
 
 static constexpr const char *XkbRules { "/usr/share/X11/xkb/rules/evdev.xml" };
-static constexpr const char *SystemKeyboardConf { "/etc/X11/xorg.conf.d/00-keyboard.conf" };
 static constexpr const char *UPower { "org.freedesktop.UPower" };
 static constexpr const char *KbdPath { "/org/freedesktop/UPower/KbdBacklight" };
 static constexpr const char *KbdIface { "org.freedesktop.UPower.KbdBacklight" };
 
-static std::string Trim(const std::string &s) noexcept
-{
-    const auto b { s.find_first_not_of(" \t\r\n") };
-
-    if (b == std::string::npos)
-        return {};
-
-    return s.substr(b, s.find_last_not_of(" \t\r\n") - b + 1);
-}
-
-static std::vector<std::string> Split(const std::string &s, char sep) noexcept
-{
-    std::vector<std::string> out;
-    std::string item;
-    std::istringstream in { s };
-
-    while (std::getline(in, item, sep))
-        out.push_back(Trim(item));
-
-    if (!s.empty() && s.back() == sep)
-        out.emplace_back();
-
-    return out;
-}
-
-/* ------------------------------------- KeyboardSettings ------------------------------------- */
-
-std::filesystem::path KeyboardSettings::FilePath() noexcept
-{
-    std::filesystem::path dir;
-
-    if (const char *config { getenv("XDG_CONFIG_HOME") }; config && config[0] == '/')
-        dir = config;
-    else if (const char *home { getenv("HOME") })
-        dir = std::filesystem::path(home) / ".config";
-    else
-        return {};
-
-    return dir / "cz-crystals" / "keyboard.conf";
-}
-
-std::vector<InputSource> KeyboardSettings::SystemSources() noexcept
-{
-    // Option "XkbLayout" "latam,us" / Option "XkbVariant" ",intl"
-    std::ifstream file { SystemKeyboardConf };
-    std::string line, layouts, variants;
-
-    const auto value = [](const std::string &line) -> std::string {
-        const auto last { line.rfind('"') };
-        const auto first { last == std::string::npos || last == 0 ? std::string::npos : line.rfind('"', last - 1) };
-        return first == std::string::npos ? std::string() : line.substr(first + 1, last - first - 1);
-    };
-
-    while (std::getline(file, line))
-    {
-        if (line.find("\"XkbLayout\"") != std::string::npos)
-            layouts = value(line);
-        else if (line.find("\"XkbVariant\"") != std::string::npos)
-            variants = value(line);
-    }
-
-    std::vector<InputSource> sources;
-    const auto l { Split(layouts, ',') }, v { Split(variants, ',') };
-
-    for (size_t i = 0; i < l.size(); i++)
-        if (!l[i].empty())
-            sources.push_back({ l[i], i < v.size() ? v[i] : "" });
-
-    if (sources.empty())
-        sources.push_back({ "us", "" });
-
-    return sources;
-}
-
 KeyboardSettings KeyboardSettings::Load() noexcept
 {
-    KeyboardSettings s;
-    std::ifstream file { FilePath() };
-    std::string line, layouts, variants;
-    bool hasLayouts { false };
-
-    while (std::getline(file, line))
-    {
-        const auto eq { line.find('=') };
-
-        if (line.empty() || line[0] == '#' || line[0] == '[' || eq == std::string::npos)
-            continue;
-
-        const std::string key { Trim(line.substr(0, eq)) }, value { Trim(line.substr(eq + 1)) };
-
-        if (key == "RepeatRate")
-            s.repeatRate = std::clamp(std::atoi(value.c_str()), 0, 100);
-        else if (key == "RepeatDelay")
-            s.repeatDelay = std::clamp(std::atoi(value.c_str()), 100, 5000);
-        else if (key == "Layouts")
-        {
-            layouts = value;
-            hasLayouts = true;
-        }
-        else if (key == "Variants")
-            variants = value;
-        else if (key == "BacklightTimeout")
-            s.backlightTimeout = std::max(0, std::atoi(value.c_str()));
-    }
-
-    if (hasLayouts)
-    {
-        const auto l { Split(layouts, ',') }, v { Split(variants, ',') };
-
-        for (size_t i = 0; i < l.size(); i++)
-            if (!l[i].empty())
-                s.sources.push_back({ l[i], i < v.size() ? v[i] : "" });
-    }
+    KeyboardSettings s { CZConfigKeyboard::Load() };
 
     if (s.sources.empty())
         s.sources = SystemSources();
 
+    if (s.sources.empty())
+        s.sources.push_back({ "us", "" });
+
     return s;
-}
-
-void KeyboardSettings::save() const noexcept
-{
-    const auto path { FilePath() };
-
-    if (path.empty())
-        return;
-
-    std::error_code ec;
-    std::filesystem::create_directories(path.parent_path(), ec);
-
-    std::string layouts, variants;
-
-    for (size_t i = 0; i < sources.size(); i++)
-    {
-        layouts += (i ? "," : "") + sources[i].layout;
-        variants += (i ? "," : "") + sources[i].variant;
-    }
-
-    // Written aside and renamed: Crystals (watching it) never reads half of it
-    const auto tmp { std::filesystem::path(path).concat(".tmp") };
-
-    {
-        std::ofstream file { tmp, std::ios::trunc };
-
-        if (!file)
-            return;
-
-        file << "# Written by System Settings (Keyboard), applied by Crystals\n"
-             << "[Keyboard]\n"
-             << "RepeatRate=" << repeatRate << "\n"
-             << "RepeatDelay=" << repeatDelay << "\n"
-             << "Layouts=" << layouts << "\n"
-             << "Variants=" << variants << "\n"
-             << "BacklightTimeout=" << backlightTimeout << "\n";
-    }
-
-    std::filesystem::rename(tmp, path, ec);
 }
 
 /* ---------------------------------------- XkbCatalog ---------------------------------------- */
@@ -221,17 +73,14 @@ static std::string Tag(const std::string &xml, const char *tag, size_t from, siz
     if (e == std::string::npos || e > to)
         return {};
 
-    return XmlText(Trim(xml.substr(b + open.size(), e - b - open.size())));
+    return XmlText(CZStringUtils::Trim(xml.substr(b + open.size(), e - b - open.size())));
 }
 
 const std::vector<XkbCatalog::Entry> &XkbCatalog::Entries() noexcept
 {
     static const std::vector<Entry> entries { []{
         std::vector<Entry> list;
-        std::ifstream file { XkbRules };
-        std::stringstream buf;
-        buf << file.rdbuf();
-        const std::string xml { buf.str() };
+        const std::string xml { CZFileUtils::Read(XkbRules).value_or("") };
 
         // Only the layouts (not the models or options)
         const auto listBegin { xml.find("<layoutList>") };

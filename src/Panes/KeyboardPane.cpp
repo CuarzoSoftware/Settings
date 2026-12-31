@@ -10,11 +10,11 @@
 #include <CZ/Core/CZTimer.h>
 #include <CZ/Core/Events/CZPointerButtonEvent.h>
 #include <CZ/Core/Events/CZPointerLeaveEvent.h>
+#include <CZ/Core/Utils/CZProcess.h>
+#include <CZ/Core/Utils/CZStringUtils.h>
 #include <linux/input-event-codes.h>
 #include <algorithm>
-#include <cctype>
 #include <cmath>
-#include <sys/wait.h>
 #include <unistd.h>
 
 using namespace CZ;
@@ -32,34 +32,6 @@ static UInt32 ClosestStep(const Int32 (&values)[N], Int32 value) noexcept
             best = i;
 
     return best;
-}
-
-static std::string Lower(std::string s) noexcept
-{
-    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c){ return std::tolower(c); });
-    return s;
-}
-
-// Runs a program that outlives this app
-static void RunDetached(const std::string &program) noexcept
-{
-    const pid_t pid { fork() };
-
-    if (pid == 0)
-    {
-        setsid();
-
-        if (fork() == 0)
-        {
-            execlp(program.c_str(), program.c_str(), nullptr);
-            _exit(127);
-        }
-
-        _exit(0);
-    }
-
-    if (pid > 0)
-        waitpid(pid, nullptr, 0);
 }
 
 /* ------------------------------------------ ListRow ------------------------------------------ */
@@ -158,7 +130,7 @@ KeyboardPane::KeyboardPane() noexcept : Pane("keyboard", "Keyboard")
     methodPreferences.onClick.subscribe(this, [this](const auto &){
         for (const auto &known : m_methods)
             if (known.id == m_method.method)
-                RunDetached(known.preferences);
+                CZProcess::SpawnDetached({ known.preferences });
     });
 
     method.onSelected.subscribe(this, [this](size_t i){
@@ -402,7 +374,7 @@ void KeyboardPane::fillCatalog(const std::string &filter) noexcept
         return;
 
     m_sd.catalogRows.clear();
-    const std::string f { Lower(filter) };
+    const std::string f { CZStringUtils::Fold(filter) };
 
     for (const auto &entry : XkbCatalog::Entries())
     {
@@ -412,7 +384,7 @@ void KeyboardPane::fillCatalog(const std::string &filter) noexcept
         if (std::find(m_settings.sources.begin(), m_settings.sources.end(), entry.source) != m_settings.sources.end())
             continue;
 
-        if (!f.empty() && Lower(entry.name).find(f) == std::string::npos && Lower(entry.source.layout) != f)
+        if (!f.empty() && CZStringUtils::Fold(entry.name).find(f) == std::string::npos && CZStringUtils::Fold(entry.source.layout) != f)
             continue;
 
         auto &row { m_sd.catalogRows.emplace_back(std::make_unique<ListRow>(entry.name, m_sd.catalog)) };
